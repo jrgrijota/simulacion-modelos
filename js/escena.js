@@ -63,6 +63,7 @@ const S = {
     huella: null, nHuella: 0, destellos: [], trazas: [], celebra: null, yaCelebrado: false,
     ultima: null, tTag: 0, tagAntes: '', hover: -1, arrastre: null, disparos: 0,
     tirosZ: {}, tirosV: {}, anuncioClave: '',
+    zoom: false,                                 // gráfica ampliada sobre la escena
 };
 const R_VISTA = { atom: 200, foil: 57 };          // radio del mundo que cabe en el círculo del modelo
 
@@ -87,6 +88,7 @@ function calcularEscena() {
             mAp: { x: 14, y: 344, w: 342 }, mMo: { x: 14, y: 918, w: 342 },
         };
     }
+    if (S.zoom && antes.split('x')[0] !== String(CV_W)) S.zoom = false;   // al cambiar de layout se cierra la ampliación
     colocarMandos();
     return antes !== CV_W + 'x' + CV_H;
 }
@@ -94,6 +96,37 @@ function colocarMandos() {
     if (!LAY) return;
     colocarSobreLienzo(elId('mandos-aparato'), LAY.mAp, CV_W, CV_H);
     colocarSobreLienzo(elId('mandos-modelo'), LAY.mMo, CV_W, CV_H);
+    colocarZoom();
+}
+// Gráfica ampliada: en escritorio, sobre la parte alta de la escena (aparato, modelo y panel;
+// los mandos de abajo siguen a mano); en móvil, sobre el panel de estado y el sitio de la gráfica.
+function zonaZoom() {
+    if (ESC_MOVIL) return { cubre: { x: 0, y: 1240, w: 370, h: 440 }, x: 10, y: 1250, w: 350, h: 420 };
+    return { cubre: { x: 0, y: 0, w: 1330, h: 388 }, x: 18, y: 18, w: 1294, h: 352 };
+}
+function colocarZoom() {
+    if (!LAY) return;
+    const g = LAY.graf, Z = zonaZoom(), b = elId('zoom-grafica'), c = elId('zoom-cerrar');
+    if (b) {
+        const pos = ESC_MOVIL && S.zoom ? { x: Z.x + Z.w - 40, y: Z.y + 8 } : { x: g.x + g.w - 34, y: g.y + 4 };
+        colocarSobreLienzo(b, { x: pos.x, y: pos.y, w: ESC_MOVIL && S.zoom ? 32 : 28 }, CV_W, CV_H);
+        b.setAttribute('aria-pressed', String(S.zoom));
+        b.textContent = S.zoom && ESC_MOVIL ? '✕' : '⤢';
+        b.setAttribute('aria-label', S.zoom && ESC_MOVIL ? 'Volver a la escena' : 'Ampliar la gráfica del ángulo de desviación');
+        b.title = S.zoom && ESC_MOVIL ? 'Volver a la escena (Esc)' : 'Ampliar';
+        b.classList.toggle('boton-zoom-cerrar', S.zoom && ESC_MOVIL);
+    }
+    if (c) {
+        colocarSobreLienzo(c, { x: Z.x + Z.w - 40, y: Z.y + 8, w: 32 }, CV_W, CV_H);
+        c.hidden = ESC_MOVIL || !S.zoom;
+    }
+}
+function ampliar(abrir, enfocar) {
+    S.zoom = abrir === undefined ? !S.zoom : abrir;
+    colocarZoom();
+    const el = elId('anuncio');
+    if (el) el.textContent = S.zoom ? i18n.t('{g}, ampliada. Esc para volver.', { g: i18n.t('Ángulo de desviación') }) : i18n.t('Gráfica de nuevo en su sitio.');
+    if (!S.zoom && enfocar && elId('zoom-grafica')) elId('zoom-grafica').focus();
 }
 
 // ── Del mundo a la escena ─────────────────────────────────────────────
@@ -266,7 +299,9 @@ function draw() {
     panelEstado(LAY.panel.x, LAY.panel.y, LAY.panel.w, LAY.panel.h, e, ESC_MOVIL);
     const cel = S.celebra && millis() - S.celebra.t0 < S.celebra.dur ? S.celebra : null;
     if (cel && cel.grande) selloVuelve(LAY.sello.x, LAY.sello.y, i18n.t('¡VUELVE!'), i18n.t('desviada {a}, sin tocar el núcleo', { a: textoAngulo(cel.dev) }), cel.t0, ESC_MOVIL);
-    grafica(LAY.graf.x, LAY.graf.y, LAY.graf.w, LAY.graf.h, datosGrafica(), ESC_MOVIL);
+    const dg = datosGrafica();
+    grafica(LAY.graf.x, LAY.graf.y, LAY.graf.w, LAY.graf.h, dg, ESC_MOVIL);
+    if (S.zoom) { const Z = zonaZoom(); tarjeta(Z.cubre); grafica(Z.x, Z.y, Z.w, Z.h, dg, ESC_MOVIL, true); }
 }
 function dibujarAparato() {
     const L = LAY.ap, ahora = millis();
@@ -360,7 +395,7 @@ function coordsLienzo(e) {
 }
 function fijarAltura(h) { S.h = constrain(h, -1, 1); elId('sl-altura').value = (S.h * 100).toFixed(1); actualizarUI(); }
 function binBajo(p) {
-    const g = LAY.graf, G = geomGrafica(g.x, g.y, g.w, g.h, ESC_MOVIL);
+    const Z = S.zoom ? zonaZoom() : null, g = Z || LAY.graf, G = geomGrafica(g.x, g.y, g.w, g.h, ESC_MOVIL, !!Z);
     if (p.y < G.gy - 4 || p.y > G.gb + 6 || p.x < G.gx || p.x > G.gx1) return -1;
     return constrain(Math.floor((p.x - G.gx) / G.bw), 0, 17);
 }
@@ -380,6 +415,7 @@ function iniciarEventos(cv) {
         const p = coordsLienzo(e);
         const bin = binBajo(p);
         if (bin >= 0) { S.hover = (e.touches && S.hover === bin) ? -1 : bin; return; }
+        if (S.zoom) { const c = zonaZoom().cubre; if (p.x >= c.x && p.x <= c.x + c.w && p.y >= c.y && p.y <= c.y + c.h) return; }   // la ampliada tapa la escena
         if (S.lanz !== 'una' || !LAY.mirilla) return;
         const { cx, cy, r } = LAY.mo, [mx, my] = LAY.mirilla;
         if (Math.hypot(p.x - mx, p.y - my) < 26) { S.arrastre = { y0: p.y, movido: false }; if (e.cancelable) e.preventDefault(); }
@@ -404,6 +440,10 @@ function iniciarEventos(cv) {
         else if (e.key === 'ArrowDown') { fijarAltura(S.h + paso); e.preventDefault(); }
         else if (e.key === 'Enter' || e.key === ' ') { lanzarUna(); e.preventDefault(); }
     });
+    // Gráfica ampliable
+    elId('zoom-grafica').addEventListener('click', () => ampliar());
+    elId('zoom-cerrar').addEventListener('click', () => ampliar(false, true));
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && S.zoom && !document.querySelector('.panel-flotante:not([hidden]), .panel-retos:not([hidden])')) ampliar(false, true); });
     // Paneles, pantalla completa, tema recordado
     iniciarPopover('btn-ayuda', 'panel-ayuda');
     iniciarPopover('btn-otro', 'panel-z');

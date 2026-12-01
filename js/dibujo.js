@@ -334,23 +334,36 @@ function panelEstado(x, y, w, h, e, movil) {
 const porcentaje = (p) => p === 0 ? '0' : i18n.num(p < 10 ? p.toFixed(1) : Math.round(p), p < 10 ? 1 : 0);
 
 // ═════════ TIRA: ÁNGULO DE DESVIACIÓN EN PAPEL ═════════
-function geomGrafica(x, y, w, h, movil) {
+function geomGrafica(x, y, w, h, movil, grande) {
+    if (grande) {
+        const gx = x + (movil ? 58 : 88), gx1 = x + w - (movil ? 20 : 34), gy = y + (movil ? 96 : 76), gb = y + h - (movil ? 64 : 58);
+        return { gx, gx1, gy, gb, bw: (gx1 - gx) / 18 };
+    }
     const gx = x + (movil ? 50 : 70), gx1 = x + w - (movil ? 24 : 30), gy = y + (movil ? 58 : 56), gb = y + h - (movil ? 30 : 26);
     return { gx, gx1, gy, gb, bw: (gx1 - gx) / 18 };
 }
-function grafica(x, y, w, h, g, movil) {
-    const ink = tinta(), G = geomGrafica(x, y, w, h, movil), { gx, gx1, gy, gb, bw } = G;
+// grande = gráfica ampliada (botón ⤢): textos mayores, cuadrícula a medio paso y el valor sobre cada barra
+function grafica(x, y, w, h, g, movil, grande) {
+    const ink = tinta(), G = geomGrafica(x, y, w, h, movil, grande), { gx, gx1, gy, gb, bw } = G;
+    const fT = grande ? 18 : (movil ? 15 : 16), fN = grande ? 16 : (movil ? 14 : 15), fE = grande ? 14 : 12, fA = grande ? 14 : 12.5;
     forma(R(x + 4, y + 5, w, h, 16), { f: ink, op: THEME.fun ? 0.55 : 0 });
     forma(R(x, y, w, h, 16), { f: THEME.paper, s: THEME.paperLine || ink, sw: 3 });
     const pi = THEME.paperInk;
-    T(x + (movil ? 14 : 22), y + (movil ? 24 : 28), movil ? i18n.t('Ángulo de desviación') : i18n.t('Ángulo de desviación · cuántas α llegan a cada ángulo'), { fs: movil ? 15 : 16, w: 600, c: pi });
-    if (!movil) T(x + w - 26, y + 28, `n = ${g.n} α`, { fs: 15, w: 700, a: 'end', c: pi });
-    else T(x + w - 14, y + 24, `n = ${g.n}`, { fs: 14, w: 700, a: 'end', c: pi });
+    T(x + (grande ? (movil ? 16 : 24) : movil ? 14 : 22), y + (grande ? 32 : movil ? 24 : 28), movil ? i18n.t('Ángulo de desviación') : i18n.t('Ángulo de desviación · cuántas α llegan a cada ángulo'), { fs: fT, w: 600, c: pi });
+    const nx0 = x + w - (grande ? 60 : 46);   // la ampliada deja sitio al botón ✕
+    if (!movil) T(nx0, y + (grande ? 32 : 28), `n = ${g.n} α`, { fs: fN, w: 700, a: 'end', c: pi });
+    else T(nx0, y + (grande ? 32 : 24), `n = ${g.n}`, { fs: fN, w: 700, a: 'end', c: pi });
     const top = g.top;
+    if (grande) {   // cuadrícula fina, a medio paso
+        let fina = '';
+        for (let j = 1; j <= 3; j += 2) { const yy = gb - j * (gb - gy) / 4; fina += `M${gx} ${yy} H${gx1}`; }
+        for (let a = 15; a < 180; a += 30) { const xx = gx + a / 10 * bw; fina += `M${xx} ${gy - 2} V${gb}`; }
+        forma(fina, { s: THEME.paperGrid, sw: 1, op: 0.55 });
+    }
     for (let j = 0; j <= 2; j++) {
         const yy = gb - j * (gb - gy) / 2;
         linea(`M${gx} ${yy} H${gx1}`, THEME.paperGrid, 1);
-        T(gx - 8, yy + 4, `${i18n.num(j * top / 2)} %`, { fs: 12, a: 'end', c: pi, sys: true });
+        T(gx - 8, yy + 5, `${i18n.num(j * top / 2)} %`, { fs: fE, a: 'end', c: pi, sys: true });
     }
     const yv = (v) => gb - Math.min(v, top) / top * (gb - gy);
     const zig = (xx, zy) => { let d = `M${xx - 3} ${zy}`; for (let k = 0; k < 6; k++) d += ` l${bw / 6} ${k % 2 ? 6 : -6}`; return d; };
@@ -366,6 +379,11 @@ function grafica(x, y, w, h, g, movil) {
         if (g.hover === i) forma(R(xx - 4, gy - 2, bw + 2, gb - gy + 2), { f: THEME.accent, op: 0.18 });
         forma(R(xx, yy, bw - 6, gb - yy), { f: col, s: ink, sw: 2 });
         if (g.luz === i) chispaD(xx + bw - 2, yy - 8, 6);
+        if (grande && !movil && v <= top) {   // ampliada: el porcentaje de cada barra, a la vista
+            const lab = porcentaje(v) + ' %', lw = anchoT(lab, { fs: 14, w: 700, sys: true }) + 14, lx = xx + (bw - 6) / 2 - lw / 2;
+            pildora(lx, yy - 26, lw, 22, THEME.paper, pi, 1.5);
+            T(lx + lw / 2, yy - 10, lab, { fs: 14, w: 700, a: 'middle', c: pi, sys: true });
+        }
         if (v > top) {
             const zy = gy + 12;
             forma(zig(xx, zy + 5), { s: THEME.paper, sw: 7 });
@@ -377,20 +395,26 @@ function grafica(x, y, w, h, g, movil) {
         }
     });
     forma(`M${gx} ${gy - 2} V${gb} H${gx1}`, { s: pi, sw: 2 });
-    (movil ? [0, 90, 180] : [0, 30, 60, 90, 120, 150, 180]).forEach(a => {
+    (movil && !grande ? [0, 90, 180] : [0, 30, 60, 90, 120, 150, 180]).forEach(a => {
         const xx = gx + a / 10 * bw;
         linea(`M${xx} ${gb} v5`, pi, 1.5);
-        T(xx, gb + 18, a + '°', { fs: 12.5, a: 'middle', c: pi, sys: true });
+        T(xx, gb + (grande ? 22 : 18), a + '°', { fs: fA, a: 'middle', c: pi, sys: true });
     });
     const cortada = g.p[0] > top;
     if (!movil) {
-        if (cortada) T(gx + bw + 14, gy - 10, i18n.t('← primera barra cortada'), { fs: 13, w: 600, c: THEME.paperChange, sys: true });
+        const f13 = grande ? 14 : 13;
+        if (cortada) T(gx + bw + 14, gy - 10, i18n.t('← primera barra cortada'), { fs: f13, w: 600, c: THEME.paperChange, sys: true });
         if (g.ghost) {
             const nx = gx + bw * 4.1;
             forma(R(nx, gy - 21, 22, 12), { s: THEME.huellaGraf, sw: 2, dash: [5, 4] });
-            T(nx + 30, gy - 10, g.ghostTxt, { fs: 13, c: pi, sys: true, w: 600 });
+            T(nx + 30, gy - 10, g.ghostTxt, { fs: f13, c: pi, sys: true, w: 600 });
         }
-        T(gx1, gy - 10, i18n.t('Aquí vuelven más α que en la realidad (allí, 1 de cada 8000) para que se vean.'), { fs: 12.5, a: 'end', c: THEME.paperDim, sys: true });
+        T(gx1, gy - 10, i18n.t('Aquí vuelven más α que en la realidad (allí, 1 de cada 8000) para que se vean.'), { fs: grande ? 13.5 : 12.5, a: 'end', c: THEME.paperDim, sys: true });
+        if (grande && g.hover == null || grande && g.hover < 0) T(gx1, gb + 46, 'Pasa el ratón por una barra para ver cuántas α tiene.', { fs: 14, a: 'end', c: THEME.paperDim, sys: true });
+    } else if (grande) {
+        if (cortada) T(gx + bw + 40, gy - 12, i18n.t('← barra cortada'), { fs: 14, w: 600, c: THEME.paperChange, sys: true });
+        if (g.ghost) { forma(R(x + 16, y + 52, 22, 11), { s: THEME.huellaGraf, sw: 2, dash: [5, 4] }); T(x + 46, y + 62, g.ghostCorto, { fs: 14, c: pi, sys: true }); }
+        if (g.hover == null || g.hover < 0) T(x + w / 2, gb + 48, 'Toca una barra para ver cuántas α tiene.', { fs: 14, a: 'middle', c: THEME.paperDim, sys: true });
     } else {
         if (cortada) T(gx + bw + 40, gy - 12, i18n.t('← barra cortada'), { fs: 12, w: 600, c: THEME.paperChange, sys: true });
         if (g.ghost) { forma(R(x + w - 118, y + 33, 14, 9), { s: THEME.huellaGraf, sw: 1.6, dash: [4, 3] }); T(x + w - 98, y + 42, g.ghostCorto, { fs: 11.5, c: pi, sys: true }); }
@@ -398,10 +422,10 @@ function grafica(x, y, w, h, g, movil) {
     // Consulta de una barra (ratón o dedo): recuento y porcentaje
     if (g.hover != null && g.hover >= 0) {
         const i = g.hover, xx = gx + i * bw + bw / 2, txt = `${i * 10}°–${i * 10 + 10}° · ${g.cuentas[i]} α · ${porcentaje(g.n ? g.cuentas[i] / g.n * 100 : 0)} %`;
-        const tw = anchoT(txt, { fs: 13.5, w: 600, sys: true }) + 20, lx = Math.max(x + 8, Math.min(x + w - tw - 8, xx - tw / 2)), ly = gb - 34;
+        const fh = grande ? 15.5 : 13.5, tw = anchoT(txt, { fs: fh, w: 600, sys: true }) + 20, lx = Math.max(x + 8, Math.min(x + w - tw - 8, xx - tw / 2)), ly = grande && movil ? gb + 32 : gb - 34;   // en el móvil ampliado, bajo el eje para no tapar las barras
         forma(R(lx + 2, ly + 3, tw, 26, 13), { f: ink, op: 0.4 });
         forma(R(lx, ly, tw, 26, 13), { f: THEME.headBg, s: THEME.headEdge, sw: 1.5 });
-        T(lx + tw / 2, ly + 18, txt, { fs: 13.5, w: 600, a: 'middle', c: THEME.headText, sys: true });
+        T(lx + tw / 2, ly + 18, txt, { fs: fh, w: 600, a: 'middle', c: THEME.headText, sys: true });
     }
     return G;
 }
