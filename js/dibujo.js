@@ -142,12 +142,13 @@ function aparato(o) {
 // Leyenda fija bajo el aparato
 function leyendaAparato(x, y, conDestello, movil) {
     forma(circ(x + 8, y - 5, 3), { f: THEME.fun && !THEME.foco ? THEME.estela : COLORES.alfa, op: THEME.foco || !THEME.fun ? 0.7 : 1 });
-    T(x + 18, y, i18n.t('α: en realidad no se ven; solo sus destellos'), { fs: movil ? 12.5 : 13, c: THEME.textDim, sys: true });
-    if (conDestello) {
-        if (!THEME.foco) forma(circ(335, y - 5, 7), { f: '#1b3144' });
-        forma(circ(335, y - 5, 6), { f: 'g:dest', bb: bbC(335, y - 5, 6) });
-        forma(circ(335, y - 5, 2), { f: '#fbfff6' });
-        T(345, y, i18n.t('destello'), { fs: 13, c: THEME.textDim, sys: true });
+    const txt = i18n.t('α: en realidad no se ven; solo sus destellos'), oT = { fs: movil ? 12.5 : 13, c: THEME.textDim, sys: true };
+    T(x + 18, y, txt, oT);
+    if (conDestello) {   // el destello dibujado justo detrás de la palabra «destellos»
+        const xd = x + 18 + anchoT(txt, oT) + 12;
+        if (!THEME.foco) forma(circ(xd, y - 5, 7), { f: '#1b3144' });
+        forma(circ(xd, y - 5, 6), { f: 'g:dest', bb: bbC(xd, y - 5, 6) });
+        forma(circ(xd, y - 5, 2), { f: '#fbfff6' });
     }
 }
 
@@ -363,7 +364,7 @@ function grafica(x, y, w, h, g, movil, grande) {
     for (let j = 0; j <= 2; j++) {
         const yy = gb - j * (gb - gy) / 2;
         linea(`M${gx} ${yy} H${gx1}`, THEME.paperGrid, 1);
-        T(gx - 8, yy + 5, `${i18n.num(j * top / 2)} %`, { fs: fE, a: 'end', c: pi, sys: true });
+        T(gx - 8, yy + (j ? 5 : 1), `${i18n.num(j * top / 2)} %`, { fs: fE, a: 'end', c: pi, sys: true });
     }
     const yv = (v) => gb - Math.min(v, top) / top * (gb - gy);
     const zig = (xx, zy) => { let d = `M${xx - 3} ${zy}`; for (let k = 0; k < 6; k++) d += ` l${bw / 6} ${k % 2 ? 6 : -6}`; return d; };

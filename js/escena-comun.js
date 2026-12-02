@@ -1,5 +1,5 @@
 // ═══════════════════════════════════════════════════════════════════
-//  ESCENA COMÚN DE SIMULACIENCIA · v1.0 (20 de noviembre de 2026)
+//  ESCENA COMÚN DE SIMULACIENCIA · v1.1 (2 de diciembre de 2026)
 //
 //  Piezas que se repiten en todas las simulaciones rediseñadas como
 //  escenas (ver la guía de diseño v2, «simulaciones como escenas»).
@@ -12,7 +12,8 @@
 //  Se carga después de p5 y antes de los archivos propios de la simulación.
 //
 //  Contenido
-//    1. Constantes        FUENTE_TEXTO, MOV_REDUCIDO, ANCHO_MOVIL, esMovil()
+//    1. Constantes        FUENTE_TEXTO, MOV_REDUCIDO, ANCHO_MOVIL, esMovil(),
+//                         letraLegible(), LETRA (tamaño mínimo de letra)
 //    2. Temas             TEMAS_ESCENA, actualizarTema(), iniciarSelectorTema()
 //    3. Lienzo y mandos   encajarEscena(), colocarSobreLienzo()
 //    4. Texto             fuenteJuego(), partirLineas(), trozosRicos(),
@@ -25,7 +26,7 @@
 //                         abrirRetos(), cerrarRetos(), abrirAlbum(), cerrarAlbum()
 // ═══════════════════════════════════════════════════════════════════
 
-const ESCENA_COMUN_VERSION = '1.0';
+const ESCENA_COMUN_VERSION = '1.1';
 
 // ── 1. Constantes ────────────────────────────────────────────────
 const FUENTE_TEXTO = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
@@ -33,6 +34,45 @@ const MOV_REDUCIDO = !!(window.matchMedia && window.matchMedia('(prefers-reduced
 const ANCHO_MOVIL = 760;    // por debajo, composición vertical (móvil)
 
 function esMovil() { return window.matchMedia(`(max-width: ${ANCHO_MOVIL}px)`).matches; }
+
+// Letra legible desde el fondo del aula (v1.1, 2 de diciembre de 2026).
+// Todo tamaño de letra pequeño se agranda aquí, en un solo sitio, para que se
+// lea en la pantalla de clase: en escritorio nada informativo baja de 15
+// unidades del lienzo (antes 11) y en el móvil de 12. Lo que ya es grande
+// (18 o más; 14 o más en el móvil) no cambia, y en medio se reparte en línea
+// recta para que se conserve el orden de tamaños (11 → 15, 12,5 → 15,6,
+// 14 → 16,3, 16 → 17,1, 18 → 18).
+// Por debajo de 10 se entiende que es letra dentro de un dibujo (números de
+// una esfera, cargas, símbolos en partículas) y se respeta. Para que una letra
+// no se agrande nunca: textSize(fs, 'fija') en p5 o { fija: true } en T().
+const LETRA = {
+    ancho: { min: 15, libre: 18 },          // escritorio y pizarra
+    movil: { min: 12, libre: 14 },          // 760 px o menos
+    dibujo: 10,                             // por debajo: letra dentro de un dibujo
+};
+let _letraMovil = esMovil();
+if (window.matchMedia) {
+    const mq = window.matchMedia(`(max-width: ${ANCHO_MOVIL}px)`);
+    const alCambiar = () => { _letraMovil = mq.matches; };
+    mq.addEventListener ? mq.addEventListener('change', alCambiar) : mq.addListener(alCambiar);
+}
+function letraLegible(s) {
+    s = Number(s);
+    if (!(s > LETRA.dibujo)) return s;
+    const { min, libre } = _letraMovil ? LETRA.movil : LETRA.ancho;
+    if (s >= libre) return s;
+    if (s < 11) return LETRA.dibujo + (s - LETRA.dibujo) * (min - LETRA.dibujo);   // rampa 10 → 11
+    return min + (s - 11) * (libre - min) / (libre - 11);
+}
+// p5: textSize(fs) pasa por letraLegible; textSize(fs, 'fija') no.
+if (window.p5 && p5.prototype.textSize && !p5.prototype.textSize._legible) {
+    const textSizeP5 = p5.prototype.textSize;
+    p5.prototype.textSize = function (s, fija) {
+        if (s === undefined) return textSizeP5.call(this);
+        return textSizeP5.call(this, fija === 'fija' ? s : letraLegible(s));
+    };
+    p5.prototype.textSize._legible = true;
+}
 
 // ── 2. Temas ─────────────────────────────────────────────────────
 // Colores del lienzo de cada tema. Los colores de estado (sólido, líquido,

@@ -29,13 +29,13 @@
 .mandos-modelos { gap: calc(var(--u) * 4); --col-nom: calc(var(--u) * 150); --col-val: calc(var(--u) * 84); }
 .mandos-modelos .fila-botones { display: grid; grid-template-columns: minmax(0, 1fr) calc(var(--u) * 150); gap: calc(var(--u) * 10); margin-bottom: calc(var(--u) * 4); }
 #escena .mandos-lienzo .carril { display: flex; height: calc(var(--u) * 40); padding: calc(var(--u) * 3); }
-#escena .mandos-lienzo .carril .carril-btn { flex: 1; justify-content: center; height: 100%; padding: 0 calc(var(--u) * 8); font-size: calc(var(--u) * 15.5); }
-#escena .mandos-lienzo .boton-suelto { height: calc(var(--u) * 40); padding: 0 calc(var(--u) * 12); font-size: calc(var(--u) * 15.5); white-space: nowrap; }
+#escena .mandos-lienzo .carril .carril-btn { flex: 1; justify-content: center; height: 100%; padding: 0 calc(var(--u) * 8); font-size: calc(var(--u) * var(--l15-5)); }
+#escena .mandos-lienzo .boton-suelto { height: calc(var(--u) * 40); padding: 0 calc(var(--u) * 12); font-size: calc(var(--u) * var(--l15-5)); white-space: nowrap; }
 #btn-lanzar { color: var(--title); }
 .mandos-modelos .fila-deslizador { display: grid; grid-template-columns: var(--col-nom) minmax(0, 1fr) var(--col-val); align-items: center; column-gap: calc(var(--u) * 10); height: calc(var(--u) * 40); }
-body .mandos-modelos .fila-deslizador label { min-width: 0; color: var(--title); font: 600 calc(var(--u) * 16) var(--font-fun); white-space: nowrap; }
+body .mandos-modelos .fila-deslizador label { min-width: 0; color: var(--title); font: 600 calc(var(--u) * var(--l16)) var(--font-fun); white-space: nowrap; }
 .mandos-modelos .fila-deslizador input[type="range"] { width: 100%; min-width: 0; }
-.mandos-modelos .fila-deslizador .valor { min-width: 0; text-align: right; font: 700 calc(var(--u) * 16.5) var(--font-fun); white-space: nowrap; }
+.mandos-modelos .fila-deslizador .valor { min-width: 0; text-align: right; font: 700 calc(var(--u) * var(--l16-5)) var(--font-fun); white-space: nowrap; }
 #mandos-modelo .carril.grande { height: calc(var(--u) * 40); }
 
 /* El lienzo recibe el foco para apuntar con el teclado */
@@ -56,11 +56,11 @@ body .mandos-modelos .fila-deslizador label { min-width: 0; color: var(--title);
     position: absolute; display: inline-flex; align-items: center; justify-content: center;
     height: calc(var(--u) * 28); padding: 0; border-radius: calc(var(--u) * 8);
     border: 1.5px solid #6f8aa1; background: #eef5fb; color: #24323f;
-    font: 700 calc(var(--u) * 16) system-ui, sans-serif; cursor: pointer; box-shadow: 0 2px 0 rgba(7, 26, 43, .35);
+    font: 700 calc(var(--u) * var(--l16)) system-ui, sans-serif; cursor: pointer; box-shadow: 0 2px 0 rgba(7, 26, 43, .35);
 }
 .boton-zoom:hover, .boton-zoom[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
 .boton-zoom:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-.boton-zoom-cerrar { height: calc(var(--u) * 32); font-size: calc(var(--u) * 17); }
+.boton-zoom-cerrar { height: calc(var(--u) * 32); font-size: calc(var(--u) * var(--l17)); }
 body.theme-contrast .boton-zoom { background: #000; color: #fff; border-color: #ffff00; }
 
 @media (max-width: 760px) {

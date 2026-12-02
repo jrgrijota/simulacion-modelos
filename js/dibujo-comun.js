@@ -1,5 +1,5 @@
 // ═══════════════════════════════════════════════════════════════════
-//  DIBUJO COMÚN (v1.1, 25 de noviembre de 2026)
+//  DIBUJO COMÚN (v1.2, 2 de diciembre de 2026)
 //  Primitivas de dibujo sobre el contexto 2D de p5 con trazados SVG
 //  (las mismas coordenadas del boceto). Original en
 //  /mnt/project-files/estilo/escena-comun/: se copia tal cual, no se edita.
@@ -83,7 +83,9 @@ function nube(cs, fill, sw = 2.4) {
 }
 
 // Texto con la línea base abajo (como en SVG). o = { fs, w, c, a, sys, op, borde, bw }
-function fuenteDe(o) { return `${o.w || 500} ${o.fs || 16}px ${o.sys ? FUENTE_TEXTO : fuenteDib()}`; }
+// El tamaño pasa por letraLegible (escena-comun.js): lo pequeño se agranda para leerse
+// desde el fondo del aula. { fija: true } lo deja tal cual (letra dentro de un dibujo).
+function fuenteDe(o) { const fs = o.fs || 16; return `${o.w || 500} ${o.fija ? fs : letraLegible(fs)}px ${o.sys ? FUENTE_TEXTO : fuenteDib()}`; }
 function T(x, y, s, o = {}) {
     const ctx = cx2(), a0 = ctx.globalAlpha;
     ctx.font = fuenteDe(o);
@@ -98,13 +100,13 @@ function T(x, y, s, o = {}) {
 function anchoT(s, o = {}) { const ctx = cx2(); ctx.font = fuenteDe(o); return ctx.measureText(s).width; }
 // Texto con subíndices: trozos [[texto, sub?], …]
 function Tsub(x, y, trozos, o = {}) {
-    const fsSub = (o.fs || 16) * 0.72;
+    const fsSub = (o.fija ? (o.fs || 16) : letraLegible(o.fs || 16)) * 0.72;   // proporcional a la letra que se ve
     let w = 0;
-    trozos.forEach(([t, sub]) => { w += anchoT(t, sub ? Object.assign({}, o, { fs: fsSub }) : o); });
+    trozos.forEach(([t, sub]) => { w += anchoT(t, sub ? Object.assign({}, o, { fs: fsSub, fija: true }) : o); });
     let xx = o.a === 'end' ? x - w : o.a === 'middle' ? x - w / 2 : x;
     trozos.forEach(([t, sub]) => {
         const oo = Object.assign({}, o, { a: 'start' });
-        if (sub) oo.fs = fsSub;
+        if (sub) { oo.fs = fsSub; oo.fija = true; }
         T(xx, sub ? y + 3 : y, t, oo);
         xx += anchoT(t, oo);
     });

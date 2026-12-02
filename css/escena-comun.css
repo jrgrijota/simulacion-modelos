@@ -1,5 +1,5 @@
 /* ════════════════════════════════════════════════════
-   ESCENA COMÚN DE SIMULACIENCIA · v1.0 (20 de noviembre de 2026)
+   ESCENA COMÚN DE SIMULACIENCIA · v1.1 (2 de diciembre de 2026)
 
    Piezas de la interfaz que se repiten en todas las simulaciones
    rediseñadas como escenas (guía de diseño v2). Este archivo es IDÉNTICO
@@ -19,6 +19,14 @@
    (deslizadores, carril grande, botones de ejemplo) · paneles flotantes ·
    retos y álbum · pantallas medianas y móvil.
 ════════════════════════════════════════════════════ */
+
+/* Letra legible desde el fondo del aula (v1.1, 2 de diciembre de 2026).
+   Tamaños pequeños en unidades del lienzo, ya agrandados como en letraLegible() de
+   js/escena-comun.js: --l12-5 es «12,5 agrandado» (15,6 en escritorio, 13 en el móvil).
+   Uso: font-size: calc(var(--u) * var(--l12-5)). Desde 18 (14 en el móvil) no cambia. */
+:root { --l10-5: 12.5; --l11: 15; --l11-5: 15.21; --l12: 15.43; --l12-5: 15.64; --l13: 15.86; --l13-5: 16.07; --l14: 16.29; --l14-5: 16.5; --l15: 16.71; --l15-5: 16.93; --l16: 17.14; --l16-5: 17.36; --l17: 17.57; --l17-5: 17.79; }
+@media (max-width: 760px) { :root { --l10-5: 11; --l11: 12; --l11-5: 12.33; --l12: 12.67; --l12-5: 13; --l13: 13.33; --l13-5: 13.67; --l14: 14; --l14-5: 14.5; --l15: 15; --l15-5: 15.5; --l16: 16; --l16-5: 16.5; --l17: 17; --l17-5: 17.5; } }
+
 body.theme-marca {
     --bg1: #f1f5f9; --bg2: #f8fafc; --panel: #ffffff; --panel-2: #f1f5f9; --hundido: #e2e8f0;
     --line: #cbd5e1; --text: #1e293b; --muted: #475569; --title: #0f172a;
@@ -164,7 +172,7 @@ body #canvas-container canvas { display: block; box-shadow: none !important; bor
     display: flex;
     flex-direction: column;
     gap: calc(var(--u) * 14);
-    font-size: calc(var(--u) * 16);
+    font-size: calc(var(--u) * var(--l16));
 }
 /* Carril grande (p. ej. Enfriar · Apagar · Calentar) */
 .mandos-lienzo .carril.grande {
@@ -182,7 +190,7 @@ body #canvas-container canvas { display: block; box-shadow: none !important; bor
 }
 /* Deslizador en una fila: nombre · barra · valor */
 .fila-deslizador { display: flex; align-items: center; gap: calc(var(--u) * 12); }
-.fila-deslizador label { color: var(--muted); font-size: calc(var(--u) * 17); min-width: calc(var(--u) * 80); }
+.fila-deslizador label { color: var(--muted); font-size: calc(var(--u) * var(--l17)); min-width: calc(var(--u) * 80); }
 .fila-deslizador input[type="range"] { flex: 1; margin: 0; }
 .fila-deslizador .valor {
     font: 700 calc(var(--u) * 18) var(--font-fun);
@@ -192,26 +200,26 @@ body #canvas-container canvas { display: block; box-shadow: none !important; bor
 }
 /* Deslizador apilado: nombre y valor arriba, barra, extremos debajo */
 .mandos-lienzo .fila-slider { display: flex; justify-content: space-between; align-items: baseline; }
-.mandos-lienzo .fila-slider label { font: 600 calc(var(--u) * 16) var(--font-fun); color: var(--title); }
+.mandos-lienzo .fila-slider label { font: 600 calc(var(--u) * var(--l16)) var(--font-fun); color: var(--title); }
 .mandos-lienzo .valor-slider { font: 700 calc(var(--u) * 18) var(--font-fun); color: var(--title); }
 .mandos-lienzo .fila-slider + input[type="range"],
 .mandos-lienzo .pista input[type="range"] { width: 100%; margin: calc(var(--u) * 8) 0 calc(var(--u) * 2); }
 .mandos-lienzo .slider-bounds {
     display: flex; justify-content: space-between;
-    color: var(--muted); font-size: calc(var(--u) * 12.5);
+    color: var(--muted); font-size: calc(var(--u) * var(--l12-5));
     margin-bottom: calc(var(--u) * 10);
 }
 .mandos-lienzo .pista { position: relative; }
 /* Marca de un valor de referencia bajo la barra (p. ej. 1 atm) */
 .marca-ref {
     position: absolute; top: 100%; transform: translateX(-50%);
-    color: var(--muted); font-size: calc(var(--u) * 12.5); white-space: nowrap; pointer-events: none;
+    color: var(--muted); font-size: calc(var(--u) * var(--l12-5)); white-space: nowrap; pointer-events: none;
 }
 .marca-ref i {
     position: absolute; left: 50%; bottom: calc(100% + var(--u) * 2);
     width: 2px; height: calc(var(--u) * 20); background: var(--muted);
 }
-.nota-mando { margin: 0 0 calc(var(--u) * 8); color: var(--muted); font-size: calc(var(--u) * 13); }
+.nota-mando { margin: 0 0 calc(var(--u) * 8); color: var(--muted); font-size: calc(var(--u) * var(--l13)); }
 /* Botones de ejemplo: casos reales en dos columnas (nombre corto + valor) */
 .ejemplos { display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--u) * 8) calc(var(--u) * 10); }
 .ejemplos .boton-ej {
@@ -220,11 +228,11 @@ body #canvas-container canvas { display: block; box-shadow: none !important; bor
     border: 2px solid var(--line);
     background: var(--panel);
     color: var(--title);
-    font: 600 calc(var(--u) * 15.5) var(--font-fun);
+    font: 600 calc(var(--u) * var(--l15-5)) var(--font-fun);
     display: flex; align-items: center; justify-content: center; gap: calc(var(--u) * 7);
     cursor: pointer; padding: 0 calc(var(--u) * 8); white-space: nowrap;
 }
-.ejemplos .boton-ej small { font: 400 calc(var(--u) * 13) system-ui, sans-serif; color: var(--muted); }
+.ejemplos .boton-ej small { font: 400 calc(var(--u) * var(--l13)) system-ui, sans-serif; color: var(--muted); }
 .ejemplos .boton-ej:hover { border-color: var(--accent); }
 .ejemplos .boton-ej.active { border: 3px solid var(--accent); background: var(--hundido, #0f2c45); }
 .ejemplos .boton-ej:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
@@ -374,8 +382,8 @@ body #canvas-container canvas { display: block; box-shadow: none !important; bor
     #btn-reiniciar, .barra-sus .boton-suelto { order: 3; }
     .solo-ancho { display: none; }
     .solo-movil { display: inline; }
-    .ejemplos .boton-ej { font-size: calc(var(--u) * 14.5); }
-    .ejemplos .boton-ej small { font-size: calc(var(--u) * 12); }
+    .ejemplos .boton-ej { font-size: calc(var(--u) * var(--l14-5)); }
+    .ejemplos .boton-ej small { font-size: calc(var(--u) * var(--l12)); }
     body .simulation-panel { padding: 0 10px 46px; }
     .panel-retos { top: auto; height: 82vh; width: 100vw; border-width: 3px 0 0; border-radius: 22px 22px 0 0; }
 }
