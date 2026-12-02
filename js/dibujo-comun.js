@@ -1,5 +1,5 @@
 // ═══════════════════════════════════════════════════════════════════
-//  DIBUJO COMÚN (v1.2, 2 de diciembre de 2026)
+//  DIBUJO COMÚN (v1.3, 3 de diciembre de 2026: trazados SVG memorizados)
 //  Primitivas de dibujo sobre el contexto 2D de p5 con trazados SVG
 //  (las mismas coordenadas del boceto). Original en
 //  /mnt/project-files/estilo/escena-comun/: se copia tal cual, no se edita.
@@ -59,8 +59,15 @@ function pintar(p, f, bb) {
     } else { ctx.fillStyle = f; ctx.fill(p); }
 }
 // Forma: d (trazado SVG) con o = { f, fo, s, sw, so, op, bb, lj, lc, dash }
+// Los trazados SVG se convierten en Path2D una sola vez (antes, en cada fotograma)
+const TRAZADOS = new Map();
+function trazado(d) {
+    let p = TRAZADOS.get(d);
+    if (!p) { if (TRAZADOS.size > 2000) TRAZADOS.clear(); p = new Path2D(d); TRAZADOS.set(d, p); }
+    return p;
+}
 function forma(d, o) {
-    const ctx = cx2(), p = typeof d === 'string' ? new Path2D(d) : d;
+    const ctx = cx2(), p = typeof d === 'string' ? trazado(d) : d;
     const a0 = ctx.globalAlpha, op = o.op == null ? 1 : o.op;
     if (o.f) { ctx.globalAlpha = a0 * op * (o.fo == null ? 1 : o.fo); pintar(p, o.f, o.bb); }
     if (o.s) {
@@ -74,7 +81,7 @@ function forma(d, o) {
     ctx.globalAlpha = a0;
 }
 const linea = (d, col, sw, op, lc) => forma(d, { s: col, sw, op, lc });
-function recortar(d, fn) { const ctx = cx2(); ctx.save(); ctx.clip(new Path2D(d)); fn(); ctx.restore(); }
+function recortar(d, fn) { const ctx = cx2(); ctx.save(); ctx.clip(typeof d === "string" ? trazado(d) : d); fn(); ctx.restore(); }
 
 // Círculos con contorno «solo por fuera» (pelo, barba, nubes)
 function nube(cs, fill, sw = 2.4) {
