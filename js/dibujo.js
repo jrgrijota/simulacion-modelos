@@ -411,11 +411,11 @@ function grafica(x, y, w, h, g, movil, grande) {
             T(nx + 30, gy - 10, g.ghostTxt, { fs: f13, c: pi, sys: true, w: 600 });
         }
         T(gx1, gy - 10, i18n.t('Aquí vuelven más α que en la realidad (allí, 1 de cada 8000) para que se vean.'), { fs: grande ? 13.5 : 12.5, a: 'end', c: THEME.paperDim, sys: true });
-        if (grande && g.hover == null || grande && g.hover < 0) T(gx1, gb + 46, 'Pasa el ratón por una barra para ver cuántas α tiene.', { fs: 14, a: 'end', c: THEME.paperDim, sys: true });
+        if (grande && g.hover == null || grande && g.hover < 0) T(gx1, gb + 46, i18n.t('Pasa el ratón por una barra para ver cuántas α tiene.'), { fs: 14, a: 'end', c: THEME.paperDim, sys: true });
     } else if (grande) {
         if (cortada) T(gx + bw + 40, gy - 12, i18n.t('← barra cortada'), { fs: 14, w: 600, c: THEME.paperChange, sys: true });
         if (g.ghost) { forma(R(x + 16, y + 52, 22, 11), { s: THEME.huellaGraf, sw: 2, dash: [5, 4] }); T(x + 46, y + 62, g.ghostCorto, { fs: 14, c: pi, sys: true }); }
-        if (g.hover == null || g.hover < 0) T(x + w / 2, gb + 48, 'Toca una barra para ver cuántas α tiene.', { fs: 14, a: 'middle', c: THEME.paperDim, sys: true });
+        if (g.hover == null || g.hover < 0) T(x + w / 2, gb + 48, i18n.t('Toca una barra para ver cuántas α tiene.'), { fs: 14, a: 'middle', c: THEME.paperDim, sys: true });
     } else {
         if (cortada) T(gx + bw + 40, gy - 12, i18n.t('← barra cortada'), { fs: 12, w: 600, c: THEME.paperChange, sys: true });
         if (g.ghost) { forma(R(x + w - 118, y + 33, 14, 9), { s: THEME.huellaGraf, sw: 1.6, dash: [4, 3] }); T(x + w - 98, y + 42, g.ghostCorto, { fs: 11.5, c: pi, sys: true }); }

@@ -112,8 +112,8 @@ function colocarZoom() {
         colocarSobreLienzo(b, { x: pos.x, y: pos.y, w: ESC_MOVIL && S.zoom ? 32 : 28 }, CV_W, CV_H);
         b.setAttribute('aria-pressed', String(S.zoom));
         b.textContent = S.zoom && ESC_MOVIL ? '✕' : '⤢';
-        b.setAttribute('aria-label', S.zoom && ESC_MOVIL ? 'Volver a la escena' : 'Ampliar la gráfica del ángulo de desviación');
-        b.title = S.zoom && ESC_MOVIL ? 'Volver a la escena (Esc)' : 'Ampliar';
+        b.setAttribute('aria-label', i18n.t(S.zoom && ESC_MOVIL ? 'Volver a la escena' : 'Ampliar la gráfica del ángulo de desviación'));
+        b.title = i18n.t(S.zoom && ESC_MOVIL ? 'Volver a la escena (Esc)' : 'Ampliar');
         b.classList.toggle('boton-zoom-cerrar', S.zoom && ESC_MOVIL);
     }
     if (c) {
