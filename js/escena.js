@@ -64,6 +64,7 @@ const S = {
     ultima: null, tTag: 0, tagAntes: '', hover: -1, arrastre: null, disparos: 0,
     tirosZ: {}, tirosV: {}, anuncioClave: '',
     zoom: false,                                 // gráfica ampliada sobre la escena
+    tAnim: 0,                                    // ms de simulación (para la órbita de los electrones)
 };
 const R_VISTA = { atom: 200, foil: 57 };          // radio del mundo que cabe en el círculo del modelo
 
@@ -133,13 +134,16 @@ function ampliar(abrir, enfocar) {
 const escalaModelo = () => LAY.mo.r / R_VISTA[S.exp.vista];
 function aModelo(wx, wy) { const k = escalaModelo(); return [LAY.mo.cx + (wx - S.exp.cx) * k, LAY.mo.cy + (wy - S.exp.cy) * k]; }
 // Dónde se dibuja una α dentro del aparato (coordenadas del aparato)
+// A cámara lenta, entre dos pasos se dibujan donde van a estar (posición + velocidad · fracción)
+const fracPaso = () => TIEMPO.pausa ? 0 : TIEMPO.fraccion;
+const posX = (a) => a.pos.x + a.vel.x * fracPaso(), posY = (a) => a.pos.y + a.vel.y * fracPaso();
 function enAparato(a) {
     const X = S.exp;
     if (a.fase === 0) {
-        const p = constrain((a.pos.x - (X.cx - X.detR)) / X.detR, 0, 1);
+        const p = constrain((posX(a) - (X.cx - X.detR)) / X.detR, 0, 1);
         return [BOQUILLA_X + p * (AX - BOQUILLA_X), AY];
     }
-    const d = Math.hypot(a.pos.x - X.cx, a.pos.y - X.cy), f = constrain((d - a.dCambio) / Math.max(1, X.detR - a.dCambio), 0, 1);
+    const d = Math.hypot(posX(a) - X.cx, posY(a) - X.cy), f = constrain((d - a.dCambio) / Math.max(1, X.detR - a.dCambio), 0, 1);
     return posA(anguloSalida(a), f * RZ);
 }
 const alturaModelo = () => S.h * LAY.mo.r * 0.92;           // altura de la mirilla en el círculo
@@ -294,8 +298,12 @@ function draw() {
     if (COLORES.alfaPropio) THEME.estela = COLORES.alfa;
     vigilarRendimiento();
     clear();
-    if (S.enMarcha && S.lanz === 'lluvia') S.exp.lanzarLluvia(S.v0, S.ritmo);
-    S.exp.paso();
+    // Pausa, paso a paso y cámara lenta (js/escena-comun.js, apartado 10): un paso de la física por fotograma a ritmo 1
+    for (let i = pasosDelFotograma(); i > 0; i--) {
+        if (S.enMarcha && S.lanz === 'lluvia') S.exp.lanzarLluvia(S.v0, S.ritmo);   // S.enMarcha: emitir α (no es la pausa)
+        S.exp.paso();
+    }
+    if (!TIEMPO.pausa) S.tAnim += Math.min(deltaTime || 16.7, 50) * TIEMPO.ritmo;   // los electrones orbitan con el tiempo de la simulación
     const ahora = millis();
     // Fondo (tarjetas, aparato, círculo del modelo y leyendas): en caché mientras no cambie nada de lo que muestra
     const X = S.exp, tj = LAY.tarjetas;
@@ -352,7 +360,7 @@ function dibujarAparato() {
     pop();
 }
 function dibujarModelo() {
-    const { cx, cy, r } = LAY.mo, X = S.exp, thom = X.modelo === 'thomson', k = escalaModelo(), sc = r / 182, t = millis() / 1000, ctx = drawingContext;
+    const { cx, cy, r } = LAY.mo, X = S.exp, thom = X.modelo === 'thomson', k = escalaModelo(), sc = r / 182, t = S.tAnim / 1000, ctx = drawingContext;
     recortar(circ(cx, cy, r), () => {
         if (X.vista === 'atom' && thom) atomoThomElectrones(X.atomo.electrons.map(e => aModelo(e.pos.x, e.pos.y)), sc);
         // trayectorias que se quedan, y las α que vuelan ahora
@@ -368,13 +376,13 @@ function dibujarModelo() {
                 if (!h.length) return;
                 ctx.moveTo(ox + h[0].x * k, oy + h[0].y * k);
                 for (let i = 1; i < h.length; i++) ctx.lineTo(ox + h[i].x * k, oy + h[i].y * k);
-                ctx.lineTo(ox + a.pos.x * k, oy + a.pos.y * k);
+                ctx.lineTo(ox + posX(a) * k, oy + posY(a) * k);
             });
             ctx.globalAlpha = a0 * 0.85; ctx.strokeStyle = THEME.estela; ctx.lineWidth = 2.4; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
             ctx.stroke(); ctx.globalAlpha = a0;
         }
         if (X.vista === 'atom' && !thom) { atomoRuthElectrones(cx, cy, X.atomo.R * k, capasDe(X.z), sc, t); nucleo(cx, cy, sc * 0.78, X.z); }
-        X.alphas.forEach(a => { const x = ox + a.pos.x * k, y = oy + a.pos.y * k; if (Math.hypot(x - cx, y - cy) < r + 10) alfa(x, y, sc * 1.1); });
+        X.alphas.forEach(a => { const x = ox + posX(a) * k, y = oy + posY(a) * k; if (Math.hypot(x - cx, y - cy) < r + 10) alfa(x, y, sc * 1.1); });
     });
     const el = nombreMin(X.z), nm = NO_METALES.has(X.z);
     const rot = ESC_MOVIL
@@ -387,6 +395,22 @@ function dibujarModelo() {
         mirilla(x, cy + yb, cx + Math.sqrt(Math.max(0, r * r - yb * yb)) - 6, lat);
         LAY.mirilla = [x, cy + yb];
     } else LAY.mirilla = null;
+}
+
+// ── Enlace para clase (js/escena-comun.js, apartado 11): los mismos nombres que lee aplicarParametrosUrl ──
+function parametrosClase(p) {
+    const X = S.exp;
+    if (X.modelo !== 'rutherford') p.set('modelo', X.modelo);
+    if (X.vista !== 'atom') p.set('vista', X.vista);
+    if (X.z !== 79) p.set('z', String(X.z));
+    if (S.lanz !== 'lluvia') p.set('lanzamiento', S.lanz);
+    else if (!S.enMarcha) p.set('emision', '0');
+    if (S.ritmo !== 20) p.set('ritmo', String(S.ritmo));        // α por segundo
+    if (S.v0 !== 10) p.set('velocidad', String(S.v0));          // rapidez de las α
+}
+function notaClase(partes) {
+    const X = S.exp;
+    partes.push(i18n.t(X.modelo === 'thomson' ? 'el modelo de Thomson' : 'el modelo de Rutherford') + ' ' + i18n.t('con una lámina de {el}', { el: nombreMin(X.z) }));
 }
 
 // ── Interfaz ─────────────────────────────────────────────────────────
@@ -469,8 +493,12 @@ function iniciarEventos(cv) {
         const paso = e.shiftKey ? 0.05 : 0.005;
         if (e.key === 'ArrowUp') { fijarAltura(S.h - paso); e.preventDefault(); }
         else if (e.key === 'ArrowDown') { fijarAltura(S.h + paso); e.preventDefault(); }
-        else if (e.key === 'Enter' || e.key === ' ') { lanzarUna(); e.preventDefault(); }
+        else if (e.key === 'Enter' || e.key === ' ') { lanzarUna(); e.preventDefault(); e.stopPropagation(); }   // con «Una a una», Espacio lanza (no pausa)
     });
+    // Pausa, paso a paso y cámara lenta (barra espaciadora, «.»): js/escena-comun.js. Con ?pausa=1 corre 90 pasos y se para.
+    iniciarTransporte({ hueco: '#transporte', calentar: 90 });
+    // ?ritmo= de esta escena es el ritmo de lanzamiento (α/s): el del tiempo se llama ?tiempo= (acepta los mismos valores)
+    TIEMPO.ui.parametros = (p) => { if (TIEMPO.ritmo !== 1) p.set('tiempo', String(TIEMPO.ritmo)); if (TIEMPO.pausa) p.set('pausa', '1'); };
     // Gráfica ampliable
     elId('zoom-grafica').addEventListener('click', () => ampliar());
     elId('zoom-cerrar').addEventListener('click', () => ampliar(false, true));
@@ -524,5 +552,9 @@ function iniciarEventos(cv) {
         emision:     (v) => { if (S.lanz === 'lluvia') { S.enMarcha = si(v); actualizarUI(); } },
         grafico:     () => {},                     // la gráfica ya está siempre a la vista
         retos:       (v) => { if (si(v)) abrirRetos(); },
+        tiempo:      TIEMPO.ui.urlParam.ritmo,           // cámara lenta: 1, 0.5, 0.25… (no es ?ritmo=)
+        pausa:       TIEMPO.ui.urlParam.pausa,
     });
+    iniciarEnlaceClase({ ruta: 'modelos', parametros: parametrosClase, nota: notaClase });
+    ayudaTeclado('panel-ayuda', [i18n.t('Flechas arriba y abajo en la escena: mover la mirilla (con Mayús, más deprisa)'), i18n.t('Intro: lanzar una α, con «Una a una»')]);
 }

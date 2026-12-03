@@ -1,5 +1,5 @@
 // ═══════════════════════════════════════════════════════════════════
-//  ESCENA COMÚN DE SIMULACIENCIA · v1.2 (3 de diciembre de 2026: anchos de texto memorizados)
+//  ESCENA COMÚN DE SIMULACIENCIA · v1.3 (3 de diciembre de 2026: tiempo, enlace para clase y teclado)
 //
 //  Piezas que se repiten en todas las simulaciones rediseñadas como
 //  escenas (ver la guía de diseño v2, «simulaciones como escenas»).
@@ -24,9 +24,13 @@
 //    7. Paneles           iniciarPopover(), cerrar con [data-cerrar]
 //    8. Retos y álbum     crearAlmacen(), iniciarPanelRetos(),
 //                         abrirRetos(), cerrarRetos(), abrirAlbum(), cerrarAlbum()
+//    9. Textos comunes    TEXTOS_COMUNES, tc(), focoEscribe()
+//   10. Tiempo           TIEMPO, pasosDelFotograma(), dtDelFotograma(), iniciarTransporte()
+//   11. Enlace           iniciarEnlaceClase()
+//   12. Teclado          ayudaTeclado()
 // ═══════════════════════════════════════════════════════════════════
 
-const ESCENA_COMUN_VERSION = '1.1';
+const ESCENA_COMUN_VERSION = '1.3';
 
 // ── 1. Constantes ────────────────────────────────────────────────
 const FUENTE_TEXTO = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
@@ -88,12 +92,12 @@ const TEMAS_ESCENA = {
         cardBg: '#123a5c', cardEdge: '#2b5f88', headBg: '#0e2238', headEdge: '#9fb9cc', headText: '#ffffff',
         pillBg: '#0f2c45', modelBg: '#111e2a', hundido: '#0e2b45', changeInk: '#061523',
         paper: '#d6e6f3', paperGrid: '#b9cfe2', paperInk: '#24323f', paperLine: '#061523', paperChange: '#a5281b',
-        paperSolid: '#1a5f99', paperLiquid: '#0a6b4c', paperGas: '#b4500e', pen: '#ff7a59',
+        paperSolid: '#1a5f99', paperLiquid: '#0a6b4c', paperGas: '#a3450b', pen: '#d23f1f',
         curveSolid: '#4aa8f0', curveLiquid: '#1fcf8f', curveGas: '#ff9a4a',
         canvasBg: '#11314f', panelBg: '#15395a', border: '#2d6996',
         text: '#eef7ff', textDim: '#b5d3ec', accent: '#00c8ff', title: '#ffffff',
         solid: '#9ec9ff', liquid: '#34e3a8', gas: '#ffa25a', change: '#ffd84a',
-        heat: '#ff7043', cold: '#4aa8ff',
+        heat: '#ff8a6a', cold: '#4aa8ff',
         lensBg: '#0f2d49', grid: '#1c4366', axis: '#b5d3ec',
         particle: '#f4fbff', particleEdge: '#071a2b', bond: 'rgba(0,200,255,0.6)',
         ink: '#071a2b', fun: true,
@@ -103,12 +107,12 @@ const TEMAS_ESCENA = {
         cardBg: '#e9f2fa', cardEdge: '#a9c6de', headBg: '#13304a', headEdge: '#13304a', headText: '#ffffff',
         pillBg: '#f7fbff', modelBg: '#e4eff8', hundido: '#d3e2ef', changeInk: '#ffffff',
         paper: '#d6e6f3', paperGrid: '#b9cfe2', paperInk: '#24323f', paperLine: '#13304a', paperChange: '#a5281b',
-        paperSolid: '#1a5f99', paperLiquid: '#0a6b4c', paperGas: '#b4500e', pen: '#ff7a59',
+        paperSolid: '#1a5f99', paperLiquid: '#0a6b4c', paperGas: '#a3450b', pen: '#d23f1f',
         curveSolid: '#4aa8f0', curveLiquid: '#1fcf8f', curveGas: '#ff9a4a',
         canvasBg: '#eef5fb', panelBg: '#f7fbff', border: '#a9c6de',
         text: '#13304a', textDim: '#3f5f7a', accent: '#0369a1', title: '#0b2236',
-        solid: '#1f5fbf', liquid: '#0a7d58', gas: '#c2410c', change: '#b45309',
-        heat: '#e0401e', cold: '#1a72d0',
+        solid: '#1f5fbf', liquid: '#086a4c', gas: '#a63f0b', change: '#9a4708',
+        heat: '#b8401c', cold: '#1663b8',
         lensBg: '#e4eff8', grid: '#d3e2ef', axis: '#3f5f7a',
         particle: '#fffaf0', particleEdge: '#13304a', bond: 'rgba(3,105,161,0.55)',
         ink: '#13304a', fun: true,
@@ -120,10 +124,10 @@ const TEMAS_ESCENA = {
         paper: '#eef4fa', paperGrid: '#d5e1ec', paperInk: '#1e293b', paperLine: '#1e293b', paperChange: '#6d28d9',
         paperSolid: '#0369a1', paperLiquid: '#0f766e', paperGas: '#c2410c', pen: '#dc2626',
         canvasBg: '#f8fafc', panelBg: '#ffffff', border: '#e2e8f0',
-        text: '#1e293b', textDim: '#64748b', accent: '#0369a1',
+        text: '#1e293b', textDim: '#5a687c', accent: '#0369a1',
         solid: '#0369a1', liquid: '#0f766e', gas: '#c2410c', change: '#6d28d9',
-        heat: '#dc2626', cold: '#0284c7',
-        lensBg: '#f1f5f9', grid: '#e2e8f0', axis: '#64748b',
+        heat: '#c81e1e', cold: '#0369a1',
+        lensBg: '#f1f5f9', grid: '#e2e8f0', axis: '#5a687c',
         particle: '#334155', particleEdge: '#0f172a', bond: 'rgba(3,105,161,0.55)',
     },
     // Alto contraste: negro, blanco y amarillo
@@ -168,6 +172,7 @@ function iniciarSelectorTema() {
     const closePanel = () => {
         themePanel.classList.remove('open');
         themePanel.setAttribute('aria-hidden', 'true');
+        themePanel.inert = true;
         themeBtn.classList.remove('active');
         themeBtn.setAttribute('aria-expanded', 'false');
     };
@@ -177,7 +182,9 @@ function iniciarSelectorTema() {
         themeBtn.classList.toggle('active', isOpen);
         themeBtn.setAttribute('aria-expanded', String(isOpen));
         themePanel.setAttribute('aria-hidden', String(!isOpen));
+        themePanel.inert = !isOpen;
     });
+    themePanel.inert = !themePanel.classList.contains('open');
     document.addEventListener('click', (e) => {
         if (!themeBtn.contains(e.target) && !themePanel.contains(e.target)) closePanel();
     });
@@ -532,4 +539,245 @@ function iniciarPanelRetos(cfg, almacen) {
         if (album && !album.hidden) cerrarAlbum();
         else if (!document.getElementById('panel-retos').hidden) { cerrarRetos(); b.focus(); }
     });
+}
+
+// ── 9. Textos comunes en los cinco idiomas ───────────────────────
+// Los textos de las piezas 10 a 12 vienen traducidos aquí para no repetirlos
+// en los diccionarios de cada simulación. Si una simulación tiene su propia
+// traducción de la misma frase, gana la suya. tc('Pausa') como i18n.t().
+const TEXTOS_COMUNES = {
+    en: { 'Pausa': 'Pause', 'Seguir': 'Play', 'Paso adelante': 'Step forward', 'Paso atrás': 'Step back', 'Ritmo': 'Speed', 'Reproducción': 'Playback',
+        'Ritmo normal': 'Normal speed', 'Cámara lenta: la mitad de rápido': 'Slow motion: half speed', 'Cámara lenta: la cuarta parte de rápido': 'Slow motion: quarter speed',
+        'Enlace para clase': 'Class link', 'Copiar otra vez': 'Copy again', 'Enlace': 'Link', 'Cerrar': 'Close',
+        'Copia un enlace que abre la simulación tal como está ahora': 'Copies a link that opens the simulation just as it is now',
+        'Enlace copiado: abre la simulación tal como está ahora': 'Link copied: it opens the simulation just as it is now',
+        'Enlace para clase: abre la simulación tal como está ahora': 'Class link: it opens the simulation just as it is now',
+        'Enlace para clase preparado.': 'Class link ready.',
+        'Pégalo en el aula virtual, en una presentación o en la ficha. Abrirá {p}.': 'Paste it into your virtual classroom, a slide or a worksheet. It will open {p}.',
+        'la simulación tal como está ahora': 'the simulation just as it is now', 'en pausa': 'paused', 'a cámara lenta (ritmo {r})': 'in slow motion (speed {r})',
+        'En pausa': 'Paused', 'Un paso adelante': 'One step forward', 'Un paso atrás': 'One step back',
+        'Teclado': 'Keyboard', 'Tab y Mayús + Tab: pasar de un mando a otro': 'Tab and Shift + Tab: move between controls',
+        'Flechas: mover un deslizador o elegir la opción vecina': 'Arrow keys: move a slider or pick the next option',
+        'Espacio: pausa o seguir': 'Space: pause or play', '«.»: un paso adelante': '“.”: one step forward', '«,»: un paso atrás': '“,”: one step back',
+        'R: volver al principio': 'R: start again', 'Esc: cerrar un panel o una gráfica ampliada': 'Esc: close a panel or an enlarged graph' },
+    ca: { 'Pausa': 'Pausa', 'Seguir': 'Continua', 'Paso adelante': 'Pas endavant', 'Paso atrás': 'Pas enrere', 'Ritmo': 'Ritme', 'Reproducción': 'Reproducció',
+        'Ritmo normal': 'Ritme normal', 'Cámara lenta: la mitad de rápido': 'Càmera lenta: la meitat de ràpid', 'Cámara lenta: la cuarta parte de rápido': 'Càmera lenta: la quarta part de ràpid',
+        'Enlace para clase': 'Enllaç per a classe', 'Copiar otra vez': 'Torna a copiar', 'Enlace': 'Enllaç', 'Cerrar': 'Tanca',
+        'Copia un enlace que abre la simulación tal como está ahora': 'Copia un enllaç que obre la simulació tal com està ara',
+        'Enlace copiado: abre la simulación tal como está ahora': 'Enllaç copiat: obre la simulació tal com està ara',
+        'Enlace para clase: abre la simulación tal como está ahora': 'Enllaç per a classe: obre la simulació tal com està ara',
+        'Enlace para clase preparado.': 'Enllaç per a classe preparat.',
+        'Pégalo en el aula virtual, en una presentación o en la ficha. Abrirá {p}.': 'Enganxa’l a l’aula virtual, en una presentació o a la fitxa. Obrirà {p}.',
+        'la simulación tal como está ahora': 'la simulació tal com està ara', 'en pausa': 'en pausa', 'a cámara lenta (ritmo {r})': 'a càmera lenta (ritme {r})',
+        'En pausa': 'En pausa', 'Un paso adelante': 'Un pas endavant', 'Un paso atrás': 'Un pas enrere',
+        'Teclado': 'Teclat', 'Tab y Mayús + Tab: pasar de un mando a otro': 'Tab i Maj + Tab: passar d’un control a un altre',
+        'Flechas: mover un deslizador o elegir la opción vecina': 'Fletxes: moure un control lliscant o triar l’opció del costat',
+        'Espacio: pausa o seguir': 'Espai: pausa o continua', '«.»: un paso adelante': '«.»: un pas endavant', '«,»: un paso atrás': '«,»: un pas enrere',
+        'R: volver al principio': 'R: tornar al principi', 'Esc: cerrar un panel o una gráfica ampliada': 'Esc: tancar un tauler o una gràfica ampliada' },
+    eu: { 'Pausa': 'Pausa', 'Seguir': 'Jarraitu', 'Paso adelante': 'Urrats bat aurrera', 'Paso atrás': 'Urrats bat atzera', 'Ritmo': 'Erritmoa', 'Reproducción': 'Erreprodukzioa',
+        'Ritmo normal': 'Erritmo normala', 'Cámara lenta: la mitad de rápido': 'Kamera geldoa: erdia bizkor', 'Cámara lenta: la cuarta parte de rápido': 'Kamera geldoa: laurdena bizkor',
+        'Enlace para clase': 'Klaserako esteka', 'Copiar otra vez': 'Kopiatu berriro', 'Enlace': 'Esteka', 'Cerrar': 'Itxi',
+        'Copia un enlace que abre la simulación tal como está ahora': 'Simulazioa orain dagoen bezala irekitzen duen esteka kopiatzen du',
+        'Enlace copiado: abre la simulación tal como está ahora': 'Esteka kopiatuta: simulazioa orain dagoen bezala irekitzen du',
+        'Enlace para clase: abre la simulación tal como está ahora': 'Klaserako esteka: simulazioa orain dagoen bezala irekitzen du',
+        'Enlace para clase preparado.': 'Klaserako esteka prest.',
+        'Pégalo en el aula virtual, en una presentación o en la ficha. Abrirá {p}.': 'Itsatsi ikasgela birtualean, aurkezpen batean edo fitxan. Hau irekiko du: {p}.',
+        'la simulación tal como está ahora': 'simulazioa orain dagoen bezala', 'en pausa': 'pausan', 'a cámara lenta (ritmo {r})': 'kamera geldoan ({r} erritmoa)',
+        'En pausa': 'Pausan', 'Un paso adelante': 'Urrats bat aurrera', 'Un paso atrás': 'Urrats bat atzera',
+        'Teclado': 'Teklatua', 'Tab y Mayús + Tab: pasar de un mando a otro': 'Tab eta Maius + Tab: kontrol batetik bestera igaro',
+        'Flechas: mover un deslizador o elegir la opción vecina': 'Geziak: graduatzailea mugitu edo ondoko aukera hautatu',
+        'Espacio: pausa o seguir': 'Zuriunea: pausa edo jarraitu', '«.»: un paso adelante': '«.»: urrats bat aurrera', '«,»: un paso atrás': '«,»: urrats bat atzera',
+        'R: volver al principio': 'R: hasierara itzuli', 'Esc: cerrar un panel o una gráfica ampliada': 'Esc: panela edo handitutako grafikoa itxi' },
+    gl: { 'Pausa': 'Pausa', 'Seguir': 'Seguir', 'Paso adelante': 'Paso adiante', 'Paso atrás': 'Paso atrás', 'Ritmo': 'Ritmo', 'Reproducción': 'Reprodución',
+        'Ritmo normal': 'Ritmo normal', 'Cámara lenta: la mitad de rápido': 'Cámara lenta: a metade de rápido', 'Cámara lenta: la cuarta parte de rápido': 'Cámara lenta: a cuarta parte de rápido',
+        'Enlace para clase': 'Ligazón para a clase', 'Copiar otra vez': 'Copiar outra vez', 'Enlace': 'Ligazón', 'Cerrar': 'Pechar',
+        'Copia un enlace que abre la simulación tal como está ahora': 'Copia unha ligazón que abre a simulación tal como está agora',
+        'Enlace copiado: abre la simulación tal como está ahora': 'Ligazón copiada: abre a simulación tal como está agora',
+        'Enlace para clase: abre la simulación tal como está ahora': 'Ligazón para a clase: abre a simulación tal como está agora',
+        'Enlace para clase preparado.': 'Ligazón para a clase preparada.',
+        'Pégalo en el aula virtual, en una presentación o en la ficha. Abrirá {p}.': 'Pégaa na aula virtual, nunha presentación ou na ficha. Abrirá {p}.',
+        'la simulación tal como está ahora': 'a simulación tal como está agora', 'en pausa': 'en pausa', 'a cámara lenta (ritmo {r})': 'a cámara lenta (ritmo {r})',
+        'En pausa': 'En pausa', 'Un paso adelante': 'Un paso adiante', 'Un paso atrás': 'Un paso atrás',
+        'Teclado': 'Teclado', 'Tab y Mayús + Tab: pasar de un mando a otro': 'Tab e Maiús + Tab: pasar dun control a outro',
+        'Flechas: mover un deslizador o elegir la opción vecina': 'Frechas: mover un control desprazable ou escoller a opción veciña',
+        'Espacio: pausa o seguir': 'Espazo: pausa ou seguir', '«.»: un paso adelante': '«.»: un paso adiante', '«,»: un paso atrás': '«,»: un paso atrás',
+        'R: volver al principio': 'R: volver ao principio', 'Esc: cerrar un panel o una gráfica ampliada': 'Esc: pechar un panel ou unha gráfica ampliada' },
+};
+function tc(es, vars) {
+    let s = i18n.t(es);
+    if (s === es && i18n.lang !== 'es') s = (TEXTOS_COMUNES[i18n.lang] || {})[es] || es;
+    return vars ? s.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? vars[k] : m)) : s;
+}
+// ¿El foco está en un sitio donde las teclas sueltas escriben? (no hay atajo)
+function focoEscribe(e) { return !!(e.target.closest && e.target.closest('input:not([type=range]):not([type=checkbox]):not([type=radio]), select, textarea, [contenteditable]')); }
+
+// ── 10. Tiempo: pausa, paso a paso y cámara lenta ────────────────
+// Para las escenas con movimiento. La escena pide en cada fotograma cuánto
+// tiene que avanzar y el resto (botones, teclas, ?pausa=1&ritmo=0.25) es común.
+//   · Motor por pasos fijos (un paso por fotograma a ritmo 1):
+//       for (let i = pasosDelFotograma(); i > 0; i--) pasoFisica();
+//     TIEMPO.fraccion (0–1) sirve para dibujar entre dos pasos si hace falta.
+//   · Motor con dt en segundos: avanzar(dtDelFotograma(dtReal, DT_PASO));
+// Página: un <div class="transporte-hueco"></div> donde van los botones.
+// iniciarTransporte({ hueco, ritmos: [1, 0.5, 0.25], atras: fn | null,
+//                     alCambiar: fn, calentar: pasos })
+// Con ?pausa=1 la escena corre «calentar» pasos (lo que tarda en asentarse) y se para.
+const TIEMPO = { pausa: false, ritmo: 1, acum: 0, pendientes: 0, fraccion: 0, pausarTras: 0, ui: null };
+const RITMO_TXT_COMUN = { 1: '1', 0.5: '½', 0.25: '¼', 2: '2', 4: '4' };
+function pasosDelFotograma() {
+    if (TIEMPO.pausa) { const n = TIEMPO.pendientes; TIEMPO.pendientes = 0; if (n) TIEMPO.fraccion = 0; return n; }
+    TIEMPO.acum += TIEMPO.ritmo;
+    const n = Math.floor(TIEMPO.acum + 1e-9);
+    TIEMPO.acum -= n; TIEMPO.fraccion = TIEMPO.acum;
+    if (TIEMPO.pausarTras > 0 && (TIEMPO.pausarTras -= n) <= 0) { TIEMPO.pausarTras = 0; if (TIEMPO.ui) TIEMPO.ui.pausar(true); }
+    return n;
+}
+function dtDelFotograma(dtReal, dtPaso) {
+    if (TIEMPO.pausa) { const n = TIEMPO.pendientes; TIEMPO.pendientes = 0; return n * dtPaso; }
+    return dtReal * TIEMPO.ritmo;
+}
+function iniciarTransporte(cfg) {
+    const c = Object.assign({ ritmos: [1, 0.5, 0.25], atras: null, alCambiar: () => {}, calentar: 0 }, cfg);
+    const hueco = typeof c.hueco === 'string' ? document.querySelector(c.hueco) : c.hueco;
+    if (!hueco) return null;
+    const btn = (cls, tecla, html, etiqueta) => {
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'boton-suelto ' + cls; b.innerHTML = html;
+        if (tecla) b.setAttribute('aria-keyshortcuts', tecla);
+        if (etiqueta) { b.setAttribute('aria-label', etiqueta); b.title = etiqueta + (tecla ? ` (${tecla === 'Space' ? '␣' : tecla})` : ''); }
+        return b;
+    };
+    const grupo = document.createElement('div');
+    grupo.className = 'transporte'; grupo.setAttribute('role', 'group'); grupo.setAttribute('aria-label', tc('Reproducción'));
+    const play = btn('boton-play', 'Space', '');
+    const atras = c.atras ? btn('boton-paso', ',', '<span aria-hidden="true">⏮</span>', tc('Paso atrás')) : null;
+    const adelante = btn('boton-paso', '.', '<span aria-hidden="true">⏭</span>', tc('Paso adelante'));
+    const carril = document.createElement('div');
+    carril.className = 'carril ritmo'; carril.setAttribute('role', 'radiogroup'); carril.setAttribute('aria-label', tc('Ritmo'));
+    carril.title = tc('Ritmo');
+    const nombres = { 1: 'Ritmo normal', 0.5: 'Cámara lenta: la mitad de rápido', 0.25: 'Cámara lenta: la cuarta parte de rápido' };
+    c.ritmos.forEach(r => {
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'carril-btn'; b.dataset.ritmo = String(r); b.setAttribute('role', 'radio');
+        b.textContent = RITMO_TXT_COMUN[r] || String(r);
+        if (nombres[r]) { b.setAttribute('aria-label', tc(nombres[r])); b.title = tc(nombres[r]); }
+        b.addEventListener('click', () => api.fijarRitmo(r));
+        carril.appendChild(b);
+    });
+    carril.addEventListener('keydown', (e) => {
+        const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+        if (!d) return;
+        e.preventDefault();
+        const bs = [...carril.children], i = bs.findIndex(b => b.getAttribute('aria-checked') === 'true');
+        const sig = bs[Math.max(0, Math.min(bs.length - 1, i + d))]; sig.focus(); sig.click();
+    });
+    if (atras) grupo.append(atras);
+    grupo.append(play, adelante, carril);
+    hueco.appendChild(grupo);
+    const api = {
+        pausar(v) { if (TIEMPO.pausa === v) return; TIEMPO.pausa = v; TIEMPO.acum = 0; api.actualizar(); c.alCambiar(); },
+        alternar() { api.pausar(!TIEMPO.pausa); anunciar({ tag: 'tiempo-' + Date.now(), txt: tc(TIEMPO.pausa ? 'En pausa' : 'Seguir') }); },
+        paso(d = 1) {
+            api.pausar(true);
+            if (d < 0) { if (c.atras) c.atras(); else return; }
+            else TIEMPO.pendientes++;
+            c.alCambiar();
+            anunciar({ tag: 'paso-' + Date.now(), txt: tc(d < 0 ? 'Un paso atrás' : 'Un paso adelante') });
+        },
+        fijarRitmo(r) { if (!c.ritmos.includes(r)) return; TIEMPO.ritmo = r; TIEMPO.acum = 0; api.actualizar(); c.alCambiar(); },
+        actualizar() {
+            play.innerHTML = TIEMPO.pausa
+                ? `<span class="ico-l" aria-hidden="true">▶</span><span class="txt-l">${tc('Seguir')}</span>`
+                : `<span class="ico-l" aria-hidden="true">❚❚</span><span class="txt-l">${tc('Pausa')}</span>`;
+            play.setAttribute('aria-pressed', String(TIEMPO.pausa));
+            play.title = (TIEMPO.pausa ? tc('Seguir') : tc('Pausa')) + ' (␣)';
+            play.classList.toggle('active', TIEMPO.pausa);
+            [...carril.children].forEach(b => b.setAttribute('aria-checked', String(+b.dataset.ritmo === TIEMPO.ritmo)));
+        },
+        // Para el enlace para clase y para ?pausa=1&ritmo=0.25
+        parametros(p) { if (TIEMPO.ritmo !== 1) p.set('ritmo', String(TIEMPO.ritmo)); if (TIEMPO.pausa) p.set('pausa', '1'); },
+        partesNota(partes) {
+            if (TIEMPO.ritmo !== 1) partes.push(tc('a cámara lenta (ritmo {r})', { r: RITMO_TXT_COMUN[TIEMPO.ritmo] || TIEMPO.ritmo }));
+            if (TIEMPO.pausa) partes.push(tc('en pausa'));
+        },
+        urlParam: {
+            ritmo: (v) => { const r = { '1': 1, normal: 1, '0.5': 0.5, '0,5': 0.5, '½': 0.5, mitad: 0.5, '0.25': 0.25, '0,25': 0.25, '¼': 0.25, cuarto: 0.25, lenta: 0.25 }[v]; if (r) api.fijarRitmo(r); },
+            pausa: (v) => { if (!['1', 'si', 'sí', 'true'].includes(v)) return; if (c.calentar > 0) TIEMPO.pausarTras = c.calentar; else api.pausar(true); },
+        },
+    };
+    play.addEventListener('click', api.alternar);
+    adelante.addEventListener('click', () => api.paso(1));
+    if (atras) atras.addEventListener('click', () => api.paso(-1));
+    // Espacio (fuera de un botón), «.» y «,»
+    document.addEventListener('keydown', (e) => {
+        if (e.ctrlKey || e.metaKey || e.altKey || focoEscribe(e)) return;
+        if (e.key === '.') { e.preventDefault(); api.paso(1); }
+        else if (e.key === ',' && c.atras) { e.preventDefault(); api.paso(-1); }
+        else if (e.key === ' ' && !e.target.closest('button, summary, a, input')) { e.preventDefault(); api.alternar(); }
+    });
+    TIEMPO.ui = api;
+    api.actualizar();
+    return api;
+}
+
+// ── 11. Enlace para clase ────────────────────────────────────────
+// Un botón (#btn-enlace) copia un enlace que abre la simulación tal como
+// está ahora. Los parámetros son los mismos que ya leen las fichas, así
+// que los enlaces antiguos siguen valiendo. El panel lo crea este código.
+// iniciarEnlaceClase({ ruta: 'gases', parametros: (p) => p.set(…), nota: (partes) => partes.push(…) })
+function iniciarEnlaceClase(cfg) {
+    const boton = document.getElementById('btn-enlace');
+    if (!boton) return null;
+    const panel = document.createElement('div');
+    panel.id = 'panel-enlace'; panel.className = 'panel-flotante panel-enlace'; panel.hidden = true;
+    panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-labelledby', 'enlace-titulo');
+    panel.innerHTML = `<div class="panel-cab"><h2 id="enlace-titulo"></h2><button type="button" class="boton-cerrar" data-cerrar="panel-enlace" aria-label="${tc('Cerrar')}">✕</button></div>
+        <label class="sr-only" for="enlace-url">${tc('Enlace')}</label>
+        <input type="text" id="enlace-url" class="enlace-url" readonly>
+        <p id="enlace-nota" class="nota"></p>
+        <div class="retos-botones"><button type="button" id="btn-copiar-enlace" class="boton-suelto">${tc('Copiar otra vez')}</button></div>`;
+    document.body.appendChild(panel);
+    boton.setAttribute('aria-controls', 'panel-enlace');
+    const $e = (id) => document.getElementById(id);
+    const url = () => {
+        const p = new URLSearchParams();
+        if (cfg.parametros) cfg.parametros(p);
+        if (TIEMPO.ui) TIEMPO.ui.parametros(p);
+        if (i18n.lang !== 'es') p.set('lang', i18n.lang);
+        const q = p.toString();
+        return `https://simulaciencia.es/simulaciones/${cfg.ruta}/` + (q ? '?' + q.replace(/%2C/g, ',') : '');
+    };
+    const titulo = (ok) => { $e('enlace-titulo').textContent = ok ? '✓ ' + tc('Enlace copiado: abre la simulación tal como está ahora') : tc('Enlace para clase: abre la simulación tal como está ahora'); };
+    const copiar = () => {
+        const u = $e('enlace-url').value;
+        try { navigator.clipboard.writeText(u).then(() => titulo(true), () => titulo(false)); } catch (e) { titulo(false); }
+    };
+    const preparar = () => {
+        $e('enlace-url').value = url();
+        const partes = [];
+        if (cfg.nota) cfg.nota(partes);
+        if (TIEMPO.ui) TIEMPO.ui.partesNota(partes);
+        $e('enlace-nota').textContent = tc('Pégalo en el aula virtual, en una presentación o en la ficha. Abrirá {p}.', { p: partes.length ? partes.join(', ') : tc('la simulación tal como está ahora') });
+        titulo(false); copiar();
+        anunciar({ tag: 'enlace-' + Date.now(), txt: tc('Enlace para clase preparado.') });
+    };
+    iniciarPopover('btn-enlace', 'panel-enlace');
+    boton.addEventListener('click', () => { if (!panel.hidden) { preparar(); $e('enlace-url').select(); } });
+    $e('btn-copiar-enlace').addEventListener('click', () => { $e('enlace-url').select(); copiar(); });
+    return { url, preparar };
+}
+
+// ── 12. Teclado en la ayuda ──────────────────────────────────────
+// Añade al final del panel «?» la lista de teclas. extra: frases propias ya traducidas.
+function ayudaTeclado(panelId = 'panel-ayuda', extra = []) {
+    const panel = document.getElementById(panelId);
+    if (!panel || panel.querySelector('.ayuda-teclado')) return;
+    const lista = ['Tab y Mayús + Tab: pasar de un mando a otro', 'Flechas: mover un deslizador o elegir la opción vecina'].map(s => tc(s));
+    if (TIEMPO.ui) { lista.push(tc('Espacio: pausa o seguir'), tc('«.»: un paso adelante')); if (document.querySelector('.transporte [aria-keyshortcuts=","]')) lista.push(tc('«,»: un paso atrás')); }
+    if (document.querySelector('[aria-keyshortcuts="R"]')) lista.push(tc('R: volver al principio'));
+    lista.push(...extra, tc('Esc: cerrar un panel o una gráfica ampliada'));
+    const d = document.createElement('details');
+    d.className = 'ayuda-teclado';
+    d.innerHTML = `<summary>${tc('Teclado')}</summary><ul>${lista.map(s => `<li>${s.replace(/^([^:]+):/, '<kbd>$1</kbd>')}</li>`).join('')}</ul>`;
+    panel.appendChild(d);
 }

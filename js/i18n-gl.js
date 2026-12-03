@@ -227,5 +227,13 @@ window.I18N_GL = {
   'mod-nota': 'No experimento real volvía cara atrás 1 α de cada 8000; aquí volven máis para que se vexan na aula. O núcleo está debuxado enorme: a escala sería invisible. Thomson explicaba o que se sabía ata 1909; este experimento pediu un modelo novo.',
 
   // Sello de la zona de simulación (js/sello.js)
-  'Más simulaciones en simulaciencia.es': 'Máis simulacións en simulaciencia.es'
+  'Más simulaciones en simulaciencia.es': 'Máis simulacións en simulaciencia.es',
+  // Transporte, enlace y teclado (v1.3)
+  "Enlace para clase": "Ligazón para a clase",
+  "Copia un enlace que abre la simulación tal como está ahora": "Copia unha ligazón que abre a simulación tal como está agora",
+  "el modelo de Thomson": "o modelo de Thomson",
+  "el modelo de Rutherford": "o modelo de Rutherford",
+  "con una lámina de {el}": "cunha lámina de {el}",
+  "Flechas arriba y abajo en la escena: mover la mirilla (con Mayús, más deprisa)": "Frechas arriba e abaixo na escena: mover a mira (con Maiús, máis rápido)",
+  "Intro: lanzar una α, con «Una a una»": "Intro: lanzar unha α, con «Unha a unha»",
 };
