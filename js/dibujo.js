@@ -4,7 +4,7 @@
 //  (forma, T, R, E, GR, CF…) está en js/dibujo-comun.js.
 //  · aparato()      cámara de vacío de Geiger y Marsden vista desde arriba
 //  · marco()        círculo del modelo con el cono que lo une a la lámina
-//  · atomoRuth(), atomoThom(), laminaThom(), laminaRuth(), alfa(), estela()
+//  · atomoRuth(), atomoThom(), laminaThom(), laminaRuth(), alfa(), estelaMundo()
 //  · mirilla(), leyendaModelo(), panelEstado(), grafica(), selloVuelve()
 // ═══════════════════════════════════════════════════════════════════
 Object.assign(CF, {
@@ -42,7 +42,7 @@ function paradasBola(col, tipo) {
 }
 // Bolas (protón, neutrón, electrón) dibujadas una vez en un lienzo pequeño y copiadas
 const CACHE_BOLAS = new Map();
-function bola(tipo, x, y, r, sw) {
+function spriteBola(tipo, r, sw) {
     const col = COLORES[tipo], pd = pixelDensity(), ink = tinta();
     const k = `${tipo}|${col}|${ink}|${(r * 4) | 0}|${((sw || 0) * 4) | 0}|${pd}`;
     let c = CACHE_BOLAS.get(k);
@@ -58,7 +58,70 @@ function bola(tipo, x, y, r, sw) {
         if (CACHE_BOLAS.size > 300) CACHE_BOLAS.clear();
         CACHE_BOLAS.set(k, c);
     }
-    drawingContext.drawImage(c, x - c.medio, y - c.medio, c.medio * 2, c.medio * 2);
+    return c;
+}
+function bola(tipo, x, y, r, sw) {
+    const c = spriteBola(tipo, r, sw);
+    cx2().drawImage(c, x - c.medio, y - c.medio, c.medio * 2, c.medio * 2);
+}
+
+// ── Capas en caché (propias de esta escena; nombres con prefijo «mod» para no chocar con los *-comun) ──
+// Lo que no cambia (fondo, panel, gráfica) se dibuja en vivo y, cuando su clave se repite
+// en varios fotogramas seguidos, se copia del propio lienzo a un lienzo auxiliar; desde entonces
+// cada fotograma solo pega esa copia. Si la clave cambia, vuelve a dibujarse en vivo.
+let modFuentesN = 0;                              // sube cuando termina de cargar una letra: invalida las capas
+if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', () => { modFuentesN++; });
+const MOD_CAPAS = {};
+// r = { x, y, w, h } en unidades del lienzo; clave === null: no se guarda (animación en curso).
+// opc.cada (ms): si ya hay copia y solo cambia la clave «lenta», se sigue pegando la copia hasta que pasen
+// esos ms (los contadores no hace falta repintarlos 60 veces por segundo); opc.urgente: lo que sí se atiende ya.
+function modCapa(id, clave, r, fn, repeticiones, opc) {
+    const ctx = drawingContext, cv = ctx.canvas, pd = pixelDensity(), ahora = performance.now();
+    const c = MOD_CAPAS[id] || (MOD_CAPAS[id] = { clave: '', urg: '', rep: 0, img: null, sx: 0, sy: 0, t: 0 });
+    if (clave === null) { c.clave = ''; c.rep = 0; c.img = null; fn(); return; }
+    const ent = `|${pd}|${cv.width}x${cv.height}|${modFuentesN}|${temaActual()}`;
+    clave += ent;
+    const urg = opc && opc.urgente != null ? opc.urgente + ent : '';
+    if (c.img && c.clave !== clave && opc && opc.cada && c.urg === urg && ahora - c.t < opc.cada) clave = c.clave;   // todavía no toca repintar
+    if (c.clave !== clave) { c.clave = clave; c.urg = urg; c.rep = 0; c.img = null; }
+    if (c.img) {
+        ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(c.img, c.sx, c.sy); ctx.restore();
+        return;
+    }
+    fn();
+    if (++c.rep < (repeticiones || 3)) return;
+    const sx = Math.max(0, Math.floor(r.x * pd)), sy = Math.max(0, Math.floor(r.y * pd));
+    const sw = Math.min(cv.width - sx, Math.ceil(r.w * pd)), sh = Math.min(cv.height - sy, Math.ceil(r.h * pd));
+    if (sw <= 0 || sh <= 0) return;
+    const img = c.img0 && c.img0.width === sw && c.img0.height === sh ? c.img0 : document.createElement('canvas');
+    img.width = sw; img.height = sh;
+    img.getContext('2d').drawImage(cv, sx, sy, sw, sh, 0, 0, sw, sh);
+    c.img = c.img0 = img; c.sx = sx; c.sy = sy; c.t = ahora;
+}
+// Anchos de texto memorizados (measureText en cada fotograma es caro)
+const MOD_ANCHOS = new Map();
+function modAncho(txt, o) {
+    const k = `${txt}|${o.fs}|${o.w || ''}|${o.sys ? 1 : 0}|${THEME.fun ? 1 : 0}|${modFuentesN}`;
+    let w = MOD_ANCHOS.get(k);
+    if (w === undefined) { if (MOD_ANCHOS.size > 3000) MOD_ANCHOS.clear(); w = anchoT(txt, o); MOD_ANCHOS.set(k, w); }
+    return w;
+}
+// Destello: el resplandor se prepara una vez en un lienzo auxiliar
+const MOD_SPRITES = new Map();
+function modSpriteForma(clave, r, pad, dibujar) {
+    const pd = pixelDensity(), k = `${clave}|${r}|${pd}|${tinta()}|${COLORES.alfa}|${COLORES.prot}|${COLORES.neut}|${COLORES.elec}`;
+    let c = MOD_SPRITES.get(k);
+    if (!c) {
+        const lado = Math.ceil((r + pad) * 2 * pd);
+        c = document.createElement('canvas'); c.width = c.height = lado;
+        const g = c.getContext('2d'); g.scale(pd, pd); g.translate(r + pad, r + pad);
+        const previo = CTX_FUERA; CTX_FUERA = g;
+        try { dibujar(g); } finally { CTX_FUERA = previo; }
+        c.medio = r + pad;
+        if (MOD_SPRITES.size > 60) MOD_SPRITES.clear();
+        MOD_SPRITES.set(k, c);
+    }
+    return c;
 }
 
 // ═════════ EL APARATO DE GEIGER Y MARSDEN, EN PLANTA (centro 222, 196) ═════════
@@ -83,7 +146,6 @@ function aparato(o) {
     const arco = `M${ax0} ${ay0} A${RZ} ${RZ} 0 1 1 ${ax1} ${ay1}`;
     forma(arco, { s: ink, sw: 15, lc: 'round' });
     forma(arco, { s: CF.zns, sw: 11, lc: 'round' });
-    if (o.huella) { ctx.save(); ctx.globalAlpha = 0.42; ctx.fillStyle = '#b5f59c'; ctx.fill(o.huella); ctx.restore(); }
     // emisor: castillo de plomo con la fuente de radio al fondo del canal y boquilla de salida
     const bx = 70, by = AY - 30, bw = 64, bh = 60, nx = bx + bw - 3;
     forma(R(nx + 4, AY - 6, 22, 18, 4), { f: ink, op: 0.5 });
@@ -114,30 +176,59 @@ function aparato(o) {
         T(22, AY + 100, i18n.t('fuente'), { fs: 12.5, c: THEME.textDim, sys: true });
         T(22, AY + 114, i18n.t('de α'), { fs: 12.5, c: THEME.textDim, sys: true });
     }
-    // α como puntos tenues, sin estela
-    (o.alfas || []).forEach(([x, y]) => forma(circ(x, y, 2.4), { f: COLORES.alfa, op: 0.6 }));
     // pan de oro, de canto
     forma(R(AX - 2.5, AY - 34, 5, 68, 2), { f: 'g:oro', bb: [AX - 2.5, AY - 34, 5, 68], s: '#6e4f1d', sw: 1 });
     if (o.marca) forma(circ(AX, AY, 11), { s: THEME.accent, sw: 2, dash: [3, 3] });
+}
+// Huella de la pantalla: los puntos se van pintando una vez en un lienzo auxiliar (no se repintan los 1500 en cada fotograma)
+const MOD_HUELLA = { cv: null, n: 0, esc: 0, ref: null }, HUELLA_R = { x: 60, y: 36, w: 324, h: 320 };
+function modHuella(pts, esc) {
+    const H = MOD_HUELLA, R = HUELLA_R, ctx = drawingContext;
+    if (!H.cv || H.esc !== esc) { H.cv = document.createElement('canvas'); H.cv.width = Math.ceil(R.w * esc); H.cv.height = Math.ceil(R.h * esc); H.n = 0; H.esc = esc; }
+    const g = H.cv.getContext('2d'), total = pts.length / 2;
+    if (total < H.n || H.ref !== pts) { H.ref = pts; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, H.cv.width, H.cv.height); H.n = 0; }
+    if (total > H.n) {
+        g.setTransform(esc, 0, 0, esc, -R.x * esc, -R.y * esc); g.fillStyle = '#b5f59c'; g.beginPath();
+        for (let i = H.n; i < total; i++) { g.moveTo(pts[2 * i] + 1.5, pts[2 * i + 1]); g.arc(pts[2 * i], pts[2 * i + 1], 1.5, 0, 6.29); }
+        g.fill(); H.n = total;
+    }
+    ctx.save(); ctx.globalAlpha = 0.42; ctx.drawImage(H.cv, R.x, R.y, R.w, R.h); ctx.restore();
+}
+// Lo que cambia en el aparato: la huella de la pantalla, las α, los destellos y la tapa de vidrio (encima de todo)
+function aparatoVivo(o) {
+    const ink = tinta(), ctx = drawingContext;
+    if (o.huella && o.huella.length) modHuella(o.huella, o.esc);
+    // α como puntos tenues, sin estela
+    const al = o.alfas || [];
+    if (al.length) {
+        ctx.save(); ctx.globalAlpha = 0.6; ctx.fillStyle = COLORES.alfa; ctx.beginPath();
+        al.forEach(([x, y]) => { ctx.moveTo(x + 2.4, y); ctx.arc(x, y, 2.4, 0, 6.2832); });
+        ctx.fill(); ctx.restore();
+    }
     // destellos: se encienden en 120 ms y se apagan en 1,2 s
     const ahora = millis();
+    const sp = modSpriteForma('destello', 13, 1, () => { forma(circ(0, 0, 13), { f: 'g:dest', bb: bbC(0, 0, 13) }); forma(circ(0, 0, 2.6), { f: '#fbfff6' }); });
     (o.destellos || []).forEach(d => {
         const e = ahora - d.t, op = MOV_REDUCIDO ? (e < 900 ? 1 : 0) : (e < 120 ? e / 120 : Math.max(0, 1 - (e - 120) / 1200));
         if (op <= 0) return;
         const [x, y] = posA(d.a, RZ);
-        forma(circ(x, y, 13), { f: 'g:dest', bb: bbC(x, y, 13), op });
-        forma(circ(x, y, 2.6), { f: '#fbfff6', op });
+        ctx.globalAlpha = op;
+        ctx.drawImage(sp, x - sp.medio, y - sp.medio, sp.medio * 2, sp.medio * 2);
     });
+    ctx.globalAlpha = 1;
     if (o.celebra) {
         const [x, y] = posA(o.celebra.a, RZ), s = salto(o.celebra.t0);
         forma(circ(x, y, 17 * s), { s: ink, sw: 6 });
         forma(circ(x, y, 17 * s), { s: CF.cam, sw: 3.2 });
         if (o.celebra.grande) { chispaD(x - 20, y - 17, 6.5); chispaD(x + 17, y - 22, 5); }
     }
-    // tapa de vidrio: un solo reflejo suave
-    forma(circ(AX, AY, RI), { f: 'g:vidrio', bb: bbC(AX, AY, RI) });
-    const [h0x, h0y] = posA(112, RI - 7), [h1x, h1y] = posA(150, RI - 7);
-    forma(`M${h0x} ${h0y} A${RI - 7} ${RI - 7} 0 0 0 ${h1x} ${h1y}`, { s: '#fff', sw: 3, lc: 'round', op: 0.32 });
+    // tapa de vidrio: un solo reflejo suave (preparada una vez)
+    const vi = modSpriteForma('vidrio', RI, 4, () => {
+        const a = rad(112), b = rad(150), rr = RI - 7;
+        forma(circ(0, 0, RI), { f: 'g:vidrio', bb: bbC(0, 0, RI) });
+        forma(`M${rr * Math.cos(a)} ${-rr * Math.sin(a)} A${rr} ${rr} 0 0 0 ${rr * Math.cos(b)} ${-rr * Math.sin(b)}`, { s: '#fff', sw: 3, lc: 'round', op: 0.32 });
+    });
+    ctx.drawImage(vi, AX - vi.medio, AY - vi.medio, vi.medio * 2, vi.medio * 2);
 }
 // Leyenda fija bajo el aparato
 function leyendaAparato(x, y, conDestello, movil) {
@@ -167,13 +258,18 @@ function marcoBorde(cx, cy, r, rotulo, fs) {
     forma(circ(cx, cy, r), { s: tinta(), sw: 9 });
     forma(circ(cx, cy, r + 7), { s: THEME.accent, sw: 2, dash: [7, 6], op: 0.8 });
     if (rotulo) {
-        const w = anchoT(rotulo, { fs, w: 600 }) + 36;
+        const w = modAncho(rotulo, { fs, w: 600 }) + 36;
         pildora(cx - w / 2, cy + r - 16, w, 32, THEME.pillBg, THEME.accent, 2);
         T(cx, cy + r + 5.5, rotulo, { fs, w: 600, a: 'middle', c: THEME.text });
     }
 }
 // Núcleo en girasol: nucleones con brillo propio y sin halo alrededor
 function nucleo(cx, cy, s, z) {
+    // el núcleo se dibuja una vez en un lienzo auxiliar y después solo se copia
+    const sp = modSpriteForma(`nucleo${z}|${s.toFixed(3)}`, 17 * s, 2, () => nucleoDibujo(0, 0, s, z));
+    drawingContext.drawImage(sp, cx - sp.medio, cy - sp.medio, sp.medio * 2, sp.medio * 2);
+}
+function nucleoDibujo(cx, cy, s, z) {
     forma(circ(cx + 1.5 * s, cy + 2 * s, 12.5 * s * Math.min(1, Math.sqrt(nNucleones(z) / 34) + 0.15)), { f: tinta(), op: 0.6 });
     const n = nNucleones(z), lista = [];
     semilla = 3;
@@ -186,22 +282,29 @@ function nucleo(cx, cy, s, z) {
     lista.forEach(([x, y, p]) => bola(p ? 'prot' : 'neut', x, y, 2.75 * s, 0.9 * s));
 }
 function nNucleones(z) { return z === 1 ? 1 : Math.min(34, 2 * z + (z > 2 ? 1 : 0)); }
-// α: núcleo de helio (dos protones y dos neutrones)
+// α: núcleo de helio (dos protones y dos neutrones), preparada una vez por tamaño y colores
 function alfa(x, y, s) {
-    const d = 2.5 * s, r = 2.6 * s;
-    forma(circ(x + 1, y + 1.5, 6 * s), { f: tinta(), op: 0.5 });
-    [[-1, -1, 'neut'], [1, 1, 'neut'], [1, -1, 'prot'], [-1, 1, 'prot']].forEach(([a, b, t]) => bola(t, x + a * d, y + b * d, r, 0.9 * s));
+    const sp = modSpriteForma('alfa' + s.toFixed(3), 6 * s + 4, 4, () => {
+        const d = 2.5 * s, r = 2.6 * s;
+        forma(circ(1, 1.5, 6 * s), { f: tinta(), op: 0.5 });
+        [[-1, -1, 'neut'], [1, 1, 'neut'], [1, -1, 'prot'], [-1, 1, 'prot']].forEach(([a, b, t]) => { const c = spriteBola(t, r, 0.9 * s); CTX_FUERA.drawImage(c, a * d - c.medio, b * d - c.medio, c.medio * 2, c.medio * 2); });
+    });
+    drawingContext.drawImage(sp, x - sp.medio, y - sp.medio, sp.medio * 2, sp.medio * 2);
 }
-function estela(pts, op, w, col) {
-    if (pts.length < 2) return;
-    let d = 'M' + pts[0][0].toFixed(1) + ' ' + pts[0][1].toFixed(1);
-    for (let i = 1; i < pts.length; i++) d += ' L' + pts[i][0].toFixed(1) + ' ' + pts[i][1].toFixed(1);
-    forma(d, { s: col || THEME.estela, sw: w || 2.4, lc: 'round', lj: 'round', op });
-}
-function estelaLuz(pts) {
-    let d = 'M' + pts.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' L');
-    forma(d, { s: CF.cam, sw: 16, op: 0.22, lc: 'round', lj: 'round' });
-    forma(d, { s: THEME.estelaLuz, sw: 3, lc: 'round', lj: 'round' });
+// Estela de una trayectoria guardada en coordenadas del mundo (x, y, x, y…), en un solo trazo:
+// se pasa al círculo del modelo con (ox + x·k, oy + y·k) sin crear listas nuevas en cada fotograma
+function estelaMundo(pts, ox, oy, k, op, w, luz) {
+    if (pts.length < 4) return;
+    const ctx = drawingContext, a0 = ctx.globalAlpha;
+    ctx.beginPath(); ctx.moveTo(ox + pts[0] * k, oy + pts[1] * k);
+    for (let i = 2; i < pts.length; i += 2) ctx.lineTo(ox + pts[i] * k, oy + pts[i + 1] * k);
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    if (luz) {
+        ctx.globalAlpha = a0 * 0.22; ctx.strokeStyle = CF.cam; ctx.lineWidth = 16; ctx.stroke();
+        ctx.globalAlpha = a0; ctx.strokeStyle = THEME.estelaLuz; ctx.lineWidth = 3; ctx.stroke();
+    } else {
+        ctx.globalAlpha = a0 * op; ctx.strokeStyle = THEME.estela; ctx.lineWidth = w; ctx.stroke(); ctx.globalAlpha = a0;
+    }
 }
 // Capas de electrones del átomo de Rutherford (radios relativos y electrones por capa)
 function radiosCapas(n) {
@@ -215,25 +318,34 @@ function atomoRuthFondo(cx, cy, rA, capas, sc) {
     radios.forEach(f => forma(circ(cx, cy, f * rA), { s: COLORES.elec, sw: 1, op: 0.13 }));
 }
 function atomoRuthElectrones(cx, cy, rA, capas, sc, t) {
-    const radios = radiosCapas(capas.length), re = (2.6 * sc + 0.3) * COLORES.tamE / 2;
+    const radios = radiosCapas(capas.length), re = (2.6 * sc + 0.3) * COLORES.tamE / 2, ctx = drawingContext;
+    const sp = spriteElectronHalo(re), dm = sp.medio * 2;   // halo tenue y bola, en un solo dibujo
     semilla = 17;
     capas.forEach((n, ci) => {
         const rr = radios[ci] * rA, f = rnd() * 6.28 + (MOV_REDUCIDO ? 0 : t * 0.22 / (ci + 1));
         for (let i = 0; i < n; i++) {
-            const a = f + i * 6.283 / n, x = cx + rr * Math.cos(a), y = cy + rr * Math.sin(a);
-            forma(circ(x, y, re * 1.9), { f: COLORES.elec, op: 0.14 });
-            bola('elec', x, y, re, 0.8);
+            const a = f + i * 6.283 / n;
+            ctx.drawImage(sp, cx + rr * Math.cos(a) - sp.medio, cy + rr * Math.sin(a) - sp.medio, dm, dm);
         }
     });
 }
-// Átomo de Thomson aislado: esfera de carga positiva repartida, con los electrones quietos
-function atomoThom(cx, cy, rA, electrones, sc) {
+function spriteElectronHalo(re) {
+    return modSpriteForma('elecHalo' + re.toFixed(3), re * 1.9, 1, () => {
+        forma(circ(0, 0, re * 1.9), { f: COLORES.elec, op: 0.14 });
+        const b = spriteBola('elec', re, 0.8);
+        CTX_FUERA.drawImage(b, -b.medio, -b.medio, b.medio * 2, b.medio * 2);
+    });
+}
+// Átomo de Thomson aislado: esfera de carga positiva repartida (fondo, no cambia) y los electrones, que se mueven
+function atomoThomEsfera(cx, cy, rA) {
     forma(circ(cx + 3, cy + 4, rA), { f: tinta(), op: 0.35 });
     forma(circ(cx, cy, rA), { f: 'g:thomS', bb: bbC(cx, cy, rA), s: '#f0c27e', sw: 2 });
     const ctx = drawingContext; ctx.save(); ctx.translate(cx - rA * 0.35, cy - rA * 0.42); ctx.rotate(rad(-30));
     forma(E(0, 0, rA * 0.32, rA * 0.17), { f: '#fff', op: 0.25 }); ctx.restore();
-    const re = (2.6 * sc + 0.3) * COLORES.tamE / 2;
-    electrones.forEach(([x, y]) => bola('elec', x, y, re, 0.8));
+}
+function atomoThomElectrones(electrones, sc) {
+    const re = (2.6 * sc + 0.3) * COLORES.tamE / 2, sp = spriteBola('elec', re, 0.8), ctx = drawingContext;
+    electrones.forEach(([x, y]) => ctx.drawImage(sp, x - sp.medio, y - sp.medio, sp.medio * 2, sp.medio * 2));
 }
 // Lámina de Thomson ampliada: esferas en ámbar con sus electrones encajados como pasas
 function esferaThom(x, y, ar, sc, z, sem) {
@@ -274,10 +386,16 @@ function leyendaModelo(x, y, thom, movil, aviso) {
 
 // ═════════ PANEL DE ESTADO ═════════
 const COL_TRAMOS = [CF.recta, CF.desv, CF.vuel];
+const MOD_LINEAS = new Map();
 function partirTexto(txt, w, o) {
-    const pal = String(txt).split(/\s+/), out = []; let l = '';
+    const k = `${txt}|${w}|${o.fs}|${THEME.fun ? 1 : 0}|${modFuentesN}`;
+    let out = MOD_LINEAS.get(k);
+    if (out) return out;
+    const pal = String(txt).split(/\s+/); out = []; let l = '';
     pal.forEach(p => { const pr = l ? l + ' ' + p : p; if (l && anchoT(pr, o) > w) { out.push(l); l = p; } else l = pr; });
     if (l) out.push(l);
+    if (MOD_LINEAS.size > 300) MOD_LINEAS.clear();
+    MOD_LINEAS.set(k, out);
     return out;
 }
 function panelEstado(x, y, w, h, e, movil) {
@@ -382,8 +500,9 @@ function grafica(x, y, w, h, g, movil, grande) {
         if (g.luz === i) chispaD(xx + bw - 2, yy - 8, 6);
         if (grande && !movil && v <= top) {   // ampliada: el porcentaje de cada barra, a la vista
             const lab = porcentaje(v) + ' %', lw = anchoT(lab, { fs: 14, w: 700, sys: true }) + 14, lx = xx + (bw - 6) / 2 - lw / 2;
-            pildora(lx, yy - 26, lw, 22, THEME.paper, pi, 1.5);
-            T(lx + lw / 2, yy - 10, lab, { fs: 14, w: 700, a: 'middle', c: pi, sys: true });
+            const py = yy - gy < 30 ? yy + 6 : yy - 26;   // una barra que llega arriba lleva el valor dentro: fuera taparía el aviso de la derecha
+            pildora(lx, py, lw, 22, THEME.paper, pi, 1.5);
+            T(lx + lw / 2, py + 16, lab, { fs: 14, w: 700, a: 'middle', c: pi, sys: true });
         }
         if (v > top) {
             const zy = gy + 12;

@@ -60,7 +60,7 @@ const S = {
     exp: null, lanz: 'lluvia', enMarcha: true, v0: 10, ritmo: 20, h: -0.004,
     cuentas: new Array(18).fill(0), c3: [0, 0, 0], n: 0, maxDev: 0,
     guardadas: { atom: {}, foil: {} },           // la última gráfica de cada modelo, para la huella
-    huella: null, nHuella: 0, destellos: [], trazas: [], celebra: null, yaCelebrado: false,
+    huella: [], nHuella: 0, destellos: [], trazas: [], celebra: null, yaCelebrado: false,
     ultima: null, tTag: 0, tagAntes: '', hover: -1, arrastre: null, disparos: 0,
     tirosZ: {}, tirosV: {}, anuncioClave: '',
     zoom: false,                                 // gráfica ampliada sobre la escena
@@ -148,7 +148,7 @@ const alturaMundo = () => S.h * LAY.mo.r * 0.92 / escalaModelo();
 // ── Experimento ──────────────────────────────────────────────────────
 function borrarResultados() {
     S.cuentas = new Array(18).fill(0); S.c3 = [0, 0, 0]; S.n = 0; S.maxDev = 0;
-    S.huella = new Path2D(); S.nHuella = 0; S.destellos = []; S.trazas = []; S.celebra = null; S.yaCelebrado = false;
+    S.huella = []; S.nHuella = 0; S.destellos = []; S.trazas = []; S.celebra = null; S.yaCelebrado = false;
     S.ultima = null; S.exp.alphas = [];
 }
 function guardarGrafica() {
@@ -183,11 +183,13 @@ function alLlegar(a) {
     if (Math.abs(ang) <= 180 - HUECO) {
         S.destellos.push({ a: ang, t: ahora });
         if (S.destellos.length > 40) S.destellos.shift();
-        if (S.nHuella < 1500) { const [x, y] = posA(ang + (Math.random() - 0.5) * 1.2, RZ + (Math.random() - 0.5) * 7); S.huella.moveTo(x + 1.5, y); S.huella.arc(x, y, 1.5, 0, 6.29); S.nHuella++; }
+        if (S.nHuella < 1500) { const [x, y] = posA(ang + (Math.random() - 0.5) * 1.2, RZ + (Math.random() - 0.5) * 7); S.huella.push(x, y); S.nHuella++; }
     }
     // trayectoria que se queda dibujada en el modelo
-    const pts = a.history.map(p => [p.x, p.y]).concat([[a.pos.x, a.pos.y]]);
-    const rv = R_VISTA[S.exp.vista] + 8, visible = pts.some(([x, y]) => Math.hypot(x - S.exp.cx, y - S.exp.cy) < rv);
+    const pts = [];
+    a.history.forEach(p => pts.push(p.x, p.y)); pts.push(a.pos.x, a.pos.y);
+    const rv = R_VISTA[S.exp.vista] + 8; let visible = false;
+    for (let i = 0; i < pts.length; i += 2) if (Math.hypot(pts[i] - S.exp.cx, pts[i + 1] - S.exp.cy) < rv) { visible = true; break; }
     let traza = null;
     if (visible) { traza = { pts, t: ahora, luz: false }; S.trazas.push(traza); if (S.trazas.length > 8) S.trazas.shift(); }
     // el momento clave: vuelve hacia atrás
@@ -202,8 +204,9 @@ function alLlegar(a) {
 
 // ── Retos ────────────────────────────────────────────────────────────
 function comprobarRetos(a, dev) {
+    if (!S.tocado) return;           // ningún reto se cumple solo: hace falta que alguien haya tocado la escena (no vale la dirección con ajustes)
     if (a.disparo && dev > 90) RETOS_ESCENA.hecho('nucleo');
-    if (dev > 170) RETOS_ESCENA.hecho('casi');
+    if (a.disparo && dev > 170) RETOS_ESCENA.hecho('casi');
     if (S.exp.modelo === 'thomson' && S.n >= 500 && S.maxDev < 5) RETOS_ESCENA.hecho('thomson');
     if (!a.disparo || S.exp.modelo !== 'rutherford') return;
     const kz = `${S.exp.vista}|${a.h.toFixed(3)}|${a.v0}`;
@@ -273,10 +276,11 @@ function setup() {
     if (document.fonts) { document.fonts.load('600 16px Fredoka'); document.fonts.load('700 16px Fredoka'); }
     S.exp = new Experimento();
     S.exp.alLlegar = alLlegar;
-    S.huella = new Path2D();
     calcularEscena();
+    pixelDensity(1);                                   // arranca en 1; fitCanvas() la ajusta a lo que se ve
     const cv = createCanvas(CV_W, CV_H);
     cv.parent('canvas-container');
+    S.cvElt = cv.elt;
     cv.elt.setAttribute('tabindex', '0');
     cv.elt.setAttribute('role', 'application');
     cv.elt.setAttribute('aria-label', i18n.t('Experimento de Rutherford. Con «Una a una», las flechas arriba y abajo mueven la mirilla e Intro lanza una α.'));
@@ -292,35 +296,41 @@ function draw() {
     clear();
     if (S.enMarcha && S.lanz === 'lluvia') S.exp.lanzarLluvia(S.v0, S.ritmo);
     S.exp.paso();
-    LAY.tarjetas.forEach(t => tarjeta(t));
+    const ahora = millis();
+    // Fondo (tarjetas, aparato, círculo del modelo y leyendas): en caché mientras no cambie nada de lo que muestra
+    const X = S.exp, tj = LAY.tarjetas;
+    const rFondo = { x: 0, y: 0, w: CV_W, h: Math.max(...tj.map(t => t.y + t.h)) + 8 };
+    modCapa('fondo', `${X.vista}|${X.modelo}|${X.z}|${COLORES.alfa}|${COLORES.prot}|${COLORES.neut}|${COLORES.elec}|${COLORES.tamE}|${COLORES.alfaPropio ? 1 : 0}|${ESC_MOVIL ? 1 : 0}|${CV_W}x${CV_H}`, rFondo, dibujarFondo, 3);
     dibujarAparato();
     dibujarModelo();
     const e = estadoPanel();
-    panelEstado(LAY.panel.x, LAY.panel.y, LAY.panel.w, LAY.panel.h, e, ESC_MOVIL);
-    const cel = S.celebra && millis() - S.celebra.t0 < S.celebra.dur ? S.celebra : null;
+    // Panel y gráfica: se dibujan al cambiar sus datos y el resto del tiempo se pega la copia
+    const P = LAY.panel, anim = !MOV_REDUCIDO && ahora - (e.t0 || 0) < 460;
+    modCapa('panel', anim ? null : JSON.stringify([e.tag, e.col, e.n, e.c, e.t0, e.msg, e.ult, !!e.luz, e.luzTramo, !!e.sinUlt, ESC_MOVIL ? 1 : 0, P.x, P.y]),
+        { x: P.x - 3, y: P.y - 3, w: P.w + 12, h: P.h + 12 }, () => panelEstado(P.x, P.y, P.w, P.h, e, ESC_MOVIL), 1,
+        { cada: 120, urgente: JSON.stringify([e.tag, e.col, e.t0, e.msg, !!e.luz, e.luzTramo, !!e.sinUlt, e.ult && S.lanz === 'una' ? e.ult : 0]) });
+    const cel = S.celebra && ahora - S.celebra.t0 < S.celebra.dur ? S.celebra : null;
     if (cel && cel.grande) selloVuelve(LAY.sello.x, LAY.sello.y, i18n.t('¡VUELVE!'), i18n.t('desviada {a}, sin tocar el núcleo', { a: textoAngulo(cel.dev) }), cel.t0, ESC_MOVIL);
-    const dg = datosGrafica();
-    grafica(LAY.graf.x, LAY.graf.y, LAY.graf.w, LAY.graf.h, dg, ESC_MOVIL);
+    const dg = datosGrafica(), G = LAY.graf;
+    modCapa('grafica', JSON.stringify([dg.n, dg.p, dg.top, dg.ghost, dg.ghostTxt, dg.luz, dg.hover, ESC_MOVIL ? 1 : 0, G.x, G.y]),
+        { x: G.x - 3, y: G.y - 3, w: G.w + 12, h: G.h + 12 }, () => grafica(G.x, G.y, G.w, G.h, dg, ESC_MOVIL), 1,
+        { cada: 120, urgente: JSON.stringify([dg.hover, dg.luz, dg.ghostTxt, dg.n === 0, dg.ghost ? 1 : 0, ESC_MOVIL ? 1 : 0, G.x, G.y]) });
     if (S.zoom) { const Z = zonaZoom(); tarjeta(Z.cubre); grafica(Z.x, Z.y, Z.w, Z.h, dg, ESC_MOVIL, true); }
 }
-function dibujarAparato() {
-    const L = LAY.ap, ahora = millis();
+// Lo que no se mueve: tarjetas, cámara de vacío, círculo del modelo (sin α ni electrones que se muevan) y leyendas
+function dibujarFondo() {
+    const L = LAY.ap, X = S.exp, thom = X.modelo === 'thomson';
+    LAY.tarjetas.forEach(t => tarjeta(t));
     push(); translate(L.x, L.y); scale(L.s);
-    const alfas = S.exp.alphas.map(enAparato).filter(([x]) => x > BOQUILLA_X + 2);
-    const cel = S.celebra && S.celebra.a != null && ahora - S.celebra.t0 < S.celebra.dur ? S.celebra : null;
-    S.destellos = S.destellos.filter(d => ahora - d.t < 1400);
-    aparato({ huella: S.huella, destellos: S.destellos, alfas, celebra: cel, marca: !ESC_MOVIL });
+    aparato({ marca: !ESC_MOVIL });
     pop();
     leyendaAparato(LAY.leyAp.x, LAY.leyAp.y, !ESC_MOVIL, ESC_MOVIL);
-}
-function dibujarModelo() {
-    const { cx, cy, r } = LAY.mo, X = S.exp, thom = X.modelo === 'thomson', k = escalaModelo(), sc = r / 182, t = millis() / 1000;
+    const { cx, cy, r } = LAY.mo, k = escalaModelo(), sc = r / 182;
     marcoFondo(cx, cy, r, ESC_MOVIL ? null : [AX, AY]);
     recortar(circ(cx, cy, r), () => {
         if (X.vista === 'atom') {
             const rA = X.atomo.R * k;
-            if (thom) atomoThom(cx, cy, rA, X.atomo.electrons.map(e => aModelo(e.pos.x, e.pos.y)), sc);
-            else atomoRuthFondo(cx, cy, rA, capasDe(X.z), sc);
+            if (thom) atomoThomEsfera(cx, cy, rA); else atomoRuthFondo(cx, cy, rA, capasDe(X.z), sc);
         } else {
             const ar = 14 * 0.6 * k;
             X.lamina.forEach((a, i) => {
@@ -329,20 +339,42 @@ function dibujarModelo() {
                 if (thom) esferaThom(x, y, ar, sc, X.z, 200 + i * 7); else atomoRuthPeq(x, y, ar, sc, X.z, 300 + i * 7);
             });
         }
+    });
+    leyendaModelo(LAY.leyMo.x, LAY.leyMo.y, thom, ESC_MOVIL, thom ? i18n.t('Thomson (1904): los electrones, encajados como pasas') : i18n.t('Núcleo dibujado enorme: a escala sería invisible'));
+}
+function dibujarAparato() {
+    const L = LAY.ap, ahora = millis();
+    push(); translate(L.x, L.y); scale(L.s);
+    const alfas = S.exp.alphas.map(enAparato).filter(([x]) => x > BOQUILLA_X + 2);
+    const cel = S.celebra && S.celebra.a != null && ahora - S.celebra.t0 < S.celebra.dur ? S.celebra : null;
+    if (S.destellos.length && ahora - S.destellos[0].t >= 1400) S.destellos = S.destellos.filter(d => ahora - d.t < 1400);
+    aparatoVivo({ huella: S.huella, esc: pixelDensity() * L.s, destellos: S.destellos, alfas, celebra: cel });
+    pop();
+}
+function dibujarModelo() {
+    const { cx, cy, r } = LAY.mo, X = S.exp, thom = X.modelo === 'thomson', k = escalaModelo(), sc = r / 182, t = millis() / 1000, ctx = drawingContext;
+    recortar(circ(cx, cy, r), () => {
+        if (X.vista === 'atom' && thom) atomoThomElectrones(X.atomo.electrons.map(e => aModelo(e.pos.x, e.pos.y)), sc);
         // trayectorias que se quedan, y las α que vuelan ahora
-        const ahora = millis();
-        S.trazas = S.trazas.filter(tr => ahora - tr.t < 9000 || (tr.luz && S.celebra && ahora - S.celebra.t0 < S.celebra.dur));
-        S.trazas.forEach(tr => {
-            const pts = tr.pts.map(([x, y]) => aModelo(x, y));
-            if (tr.luz && S.celebra && ahora - S.celebra.t0 < S.celebra.dur) estelaLuz(pts);
-            else estela(pts, 0.45 * Math.max(0, 1 - (ahora - tr.t) / 9000) + 0.05, 2.2);
-        });
-        X.alphas.forEach(a => {
-            const pts = a.history.map(p => aModelo(p.x, p.y)); const cab = aModelo(a.pos.x, a.pos.y); pts.push(cab);
-            estela(pts, 0.85, 2.4);
-        });
+        const ahora = millis(), cel = S.celebra && ahora - S.celebra.t0 < S.celebra.dur ? S.celebra : null;
+        if (S.trazas.length && S.trazas.some(tr => ahora - tr.t >= 9000 && !(tr.luz && cel))) S.trazas = S.trazas.filter(tr => ahora - tr.t < 9000 || (tr.luz && cel));
+        const ox = cx - X.cx * k, oy = cy - X.cy * k;
+        S.trazas.forEach(tr => estelaMundo(tr.pts, ox, oy, k, 0.45 * Math.max(0, 1 - (ahora - tr.t) / 9000) + 0.05, 2.2, tr.luz && cel));
+        if (X.alphas.length) {   // todas las estelas de las α que vuelan, en un solo trazo
+            const a0 = ctx.globalAlpha;
+            ctx.beginPath();
+            X.alphas.forEach(a => {
+                const h = a.history;
+                if (!h.length) return;
+                ctx.moveTo(ox + h[0].x * k, oy + h[0].y * k);
+                for (let i = 1; i < h.length; i++) ctx.lineTo(ox + h[i].x * k, oy + h[i].y * k);
+                ctx.lineTo(ox + a.pos.x * k, oy + a.pos.y * k);
+            });
+            ctx.globalAlpha = a0 * 0.85; ctx.strokeStyle = THEME.estela; ctx.lineWidth = 2.4; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+            ctx.stroke(); ctx.globalAlpha = a0;
+        }
         if (X.vista === 'atom' && !thom) { atomoRuthElectrones(cx, cy, X.atomo.R * k, capasDe(X.z), sc, t); nucleo(cx, cy, sc * 0.78, X.z); }
-        X.alphas.forEach(a => { const [x, y] = aModelo(a.pos.x, a.pos.y); if (Math.hypot(x - cx, y - cy) < r + 10) alfa(x, y, sc * 1.1); });
+        X.alphas.forEach(a => { const x = ox + a.pos.x * k, y = oy + a.pos.y * k; if (Math.hypot(x - cx, y - cy) < r + 10) alfa(x, y, sc * 1.1); });
     });
     const el = nombreMin(X.z), nm = NO_METALES.has(X.z);
     const rot = ESC_MOVIL
@@ -355,7 +387,6 @@ function dibujarModelo() {
         mirilla(x, cy + yb, cx + Math.sqrt(Math.max(0, r * r - yb * yb)) - 6, lat);
         LAY.mirilla = [x, cy + yb];
     } else LAY.mirilla = null;
-    leyendaModelo(LAY.leyMo.x, LAY.leyMo.y, thom, ESC_MOVIL, thom ? i18n.t('Thomson (1904): los electrones, encajados como pasas') : i18n.t('Núcleo dibujado enorme: a escala sería invisible'));
 }
 
 // ── Interfaz ─────────────────────────────────────────────────────────
@@ -389,11 +420,11 @@ function cambiarLanz(m) {
     actualizarUI();
 }
 function coordsLienzo(e) {
-    const cv = document.querySelector('#canvas-container canvas'), r = cv.getBoundingClientRect();
+    const cv = S.cvElt || document.querySelector('#canvas-container canvas'), r = cv.getBoundingClientRect();
     const t = e.touches && e.touches[0] ? e.touches[0] : (e.changedTouches && e.changedTouches[0]) || e;
     return { x: (t.clientX - r.left) / r.width * CV_W, y: (t.clientY - r.top) / r.height * CV_H };
 }
-function fijarAltura(h) { S.h = constrain(h, -1, 1); elId('sl-altura').value = (S.h * 100).toFixed(1); actualizarUI(); }
+function fijarAltura(h) { if (!isFinite(h)) return; S.h = constrain(h, -1, 1); elId('sl-altura').value = (S.h * 100).toFixed(1); actualizarUI(); }
 function binBajo(p) {
     const Z = S.zoom ? zonaZoom() : null, g = Z || LAY.graf, G = geomGrafica(g.x, g.y, g.w, g.h, ESC_MOVIL, !!Z);
     if (p.y < G.gy - 4 || p.y > G.gb + 6 || p.x < G.gx || p.x > G.gx1) return -1;
@@ -473,6 +504,13 @@ function iniciarEventos(cv) {
             e.preventDefault(); const b = bs[(i + paso + bs.length) % bs.length]; b.focus(); b.click();
         });
     });
+    // Solo cuenta lo que hace una persona (los clics de la dirección con ajustes no son «de confianza»)
+    ['pointerdown', 'keydown', 'touchstart', 'input'].forEach(ev => document.addEventListener(ev, (e) => { if (e.isTrusted) S.tocado = true; }, { capture: true, passive: true }));
+    // Pestaña oculta o escena fuera de la vista (p. ej. dentro de un iframe): se para el bucle y se reanuda al volver
+    let enVista = true;
+    const pausar = () => { if (document.hidden || !enVista) noLoop(); else loop(); };
+    document.addEventListener('visibilitychange', pausar);
+    if (window.IntersectionObserver) new IntersectionObserver((es) => { enVista = es[es.length - 1].isIntersecting; pausar(); }).observe(cv);
     // Dirección con ajustes (fichas del alumnado): los mismos parámetros que antes. Ver js/parametros.js
     const si = (v) => ['1', 'si', 'sí', 'true'].includes(v);
     aplicarParametrosUrl({

@@ -212,7 +212,7 @@ window.I18N_EU = {
 
   // Retos de la escena
   'Acierta al núcleo: dispara «Una a una» y haz que una α vuelva hacia atrás.': 'Asmatu nukleoari: jaurti «Banan-banan» eta egin ezazu α bat atzera itzul dadin.',
-  'Casi de vuelta: consigue una α desviada más de 170°.': 'Ia itzulita: lortu ezazu 170° baino gehiago desbideratutako α bat.',
+  'Casi de vuelta: con «Una a una», consigue una α desviada más de 170°.': 'Ia itzulita: «Banan-banan» erabiliz, lortu ezazu 170° baino gehiago desbideratutako α bat.',
   'Thomson a prueba: lanza 500 α con el modelo de Thomson y comprueba que ninguna se desvía más de 5°.': 'Thomson probapean: jaurti 500 α Thomsonen ereduarekin eta egiaztatu bat ere ez dela 5° baino gehiago desbideratzen.',
   'Ligero y pesado: el mismo disparo que vuelve con oro no vuelve con hidrógeno (Z = 1).': 'Arina eta astuna: urrearekin itzultzen den jaurtiketa berak ez du itzultzen hidrogenoarekin (Z = 1).',
   'A toda velocidad: a la misma altura, con más energía la α se desvía menos.': 'Abiadura handian: altuera berean, energia handiagoarekin α gutxiago desbideratzen da.',

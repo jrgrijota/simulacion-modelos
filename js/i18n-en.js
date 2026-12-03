@@ -211,7 +211,7 @@ window.I18N_EN = {
 
   // Retos de la escena
   'Acierta al núcleo: dispara «Una a una» y haz que una α vuelva hacia atrás.': 'Hit the nucleus: fire “One by one” and make an α particle come back.',
-  'Casi de vuelta: consigue una α desviada más de 170°.': 'Almost back: get an α particle deflected by more than 170°.',
+  'Casi de vuelta: con «Una a una», consigue una α desviada más de 170°.': 'Almost back: with “One by one”, get an α particle deflected by more than 170°.',
   'Thomson a prueba: lanza 500 α con el modelo de Thomson y comprueba que ninguna se desvía más de 5°.': 'Thomson put to the test: fire 500 α particles with Thomson\'s model and check that none is deflected by more than 5°.',
   'Ligero y pesado: el mismo disparo que vuelve con oro no vuelve con hidrógeno (Z = 1).': 'Light and heavy: the same shot that comes back with gold does not come back with hydrogen (Z = 1).',
   'A toda velocidad: a la misma altura, con más energía la α se desvía menos.': 'Full speed: at the same height, with more energy the α particle is deflected less.',

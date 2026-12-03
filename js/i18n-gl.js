@@ -211,7 +211,7 @@ window.I18N_GL = {
 
   // Retos de la escena
   'Acierta al núcleo: dispara «Una a una» y haz que una α vuelva hacia atrás.': 'Acerta o núcleo: dispara «Unha a unha» e fai que unha α volva cara atrás.',
-  'Casi de vuelta: consigue una α desviada más de 170°.': 'Case de volta: consegue unha α desviada máis de 170°.',
+  'Casi de vuelta: con «Una a una», consigue una α desviada más de 170°.': 'Case de volta: con «Unha a unha», consegue unha α desviada máis de 170°.',
   'Thomson a prueba: lanza 500 α con el modelo de Thomson y comprueba que ninguna se desvía más de 5°.': 'Thomson a proba: lanza 500 α co modelo de Thomson e comproba que ningunha se desvía máis de 5°.',
   'Ligero y pesado: el mismo disparo que vuelve con oro no vuelve con hidrógeno (Z = 1).': 'Lixeiro e pesado: o mesmo disparo que volve con ouro non volve con hidróxeno (Z = 1).',
   'A toda velocidad: a la misma altura, con más energía la α se desvía menos.': 'A toda velocidade: á mesma altura, con máis enerxía a α desvíase menos.',
