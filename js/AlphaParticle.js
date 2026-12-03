@@ -50,7 +50,9 @@ class AlphaParticle {
       this.deviationAngle = Math.acos(cosTheta) * (180 / Math.PI);
     }
     
-    if (frameCount % 2 === 0) {
+    // un punto de la estela cada 2 pasos (con la cámara lenta los fotogramas no sirven de reloj)
+    this.nPasos = (this.nPasos || 0) + 1;
+    if (this.nPasos % 2 === 0) {
       this.history.push({ x: this.pos.x, y: this.pos.y });
       if (this.history.length > 400) this.history.shift();
     }

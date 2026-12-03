@@ -228,5 +228,13 @@ window.I18N_EU = {
   'mod-nota': 'Benetako esperimentuan 8000 α-tik 1 itzultzen zen atzera; hemen gehiago itzultzen dira, ikasgelan ikus daitezen. Nukleoa erraldoi marraztuta dago: eskalan ikusezina litzateke. Thomsonek 1909ra arte ezagutzen zena azaltzen zuen; esperimentu honek eredu berri bat eskatu zuen.',
 
   // Sello de la zona de simulación (js/sello.js)
-  'Más simulaciones en simulaciencia.es': 'Simulazio gehiago simulaciencia.es webgunean'
+  'Más simulaciones en simulaciencia.es': 'Simulazio gehiago simulaciencia.es webgunean',
+  // Transporte, enlace y teclado (v1.3)
+  "Enlace para clase": "Klaserako esteka",
+  "Copia un enlace que abre la simulación tal como está ahora": "Simulazioa orain dagoen bezala irekitzen duen esteka kopiatzen du",
+  "el modelo de Thomson": "Thomsonen eredua",
+  "el modelo de Rutherford": "Rutherforden eredua",
+  "con una lámina de {el}": "{el} xafla batekin",
+  "Flechas arriba y abajo en la escena: mover la mirilla (con Mayús, más deprisa)": "Gora eta behera geziak eszenan: begizta mugitu (Maius-ekin, bizkorrago)",
+  "Intro: lanzar una α, con «Una a una»": "Sartu: α bat jaurti, «Banan-banan» moduan",
 };

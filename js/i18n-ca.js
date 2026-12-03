@@ -227,5 +227,13 @@ window.I18N_CA = {
   'mod-nota': 'En l\'experiment real tornava enrere 1 α de cada 8000; aquí en tornen més perquè es vegin a classe. El nucli està dibuixat enorme: a escala seria invisible. Thomson explicava el que se sabia fins al 1909; aquest experiment va demanar un model nou.',
 
   // Sello de la zona de simulación (js/sello.js)
-  'Más simulaciones en simulaciencia.es': 'Més simulacions a simulaciencia.es'
+  'Más simulaciones en simulaciencia.es': 'Més simulacions a simulaciencia.es',
+  // Transporte, enlace y teclado (v1.3)
+  "Enlace para clase": "Enllaç per a classe",
+  "Copia un enlace que abre la simulación tal como está ahora": "Copia un enllaç que obre la simulació tal com està ara",
+  "el modelo de Thomson": "el model de Thomson",
+  "el modelo de Rutherford": "el model de Rutherford",
+  "con una lámina de {el}": "amb una làmina de {el}",
+  "Flechas arriba y abajo en la escena: mover la mirilla (con Mayús, más deprisa)": "Fletxes amunt i avall a l’escena: moure la mira (amb Maj, més de pressa)",
+  "Intro: lanzar una α, con «Una a una»": "Intro: llançar una α, amb «Una a una»",
 };

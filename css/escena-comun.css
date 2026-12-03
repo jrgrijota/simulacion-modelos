@@ -1,5 +1,5 @@
 /* ════════════════════════════════════════════════════
-   ESCENA COMÚN DE SIMULACIENCIA · v1.1 (2 de diciembre de 2026)
+   ESCENA COMÚN DE SIMULACIENCIA · v1.3 (3 de diciembre de 2026: tiempo, enlace para clase, teclado y contraste)
 
    Piezas de la interfaz que se repiten en todas las simulaciones
    rediseñadas como escenas (guía de diseño v2). Este archivo es IDÉNTICO
@@ -393,3 +393,73 @@ body #canvas-container canvas { display: block; box-shadow: none !important; bor
 .panel-retos .album-cab h2 { font-size: 1.2rem; margin: 0; padding: 0; }
 .retos-botones .boton-suelto { font-size: .9rem; padding: 0 12px; white-space: nowrap; }
 
+
+/* ════════════════════════════════════════════════════
+   v1.3 (3 de diciembre de 2026): tiempo, enlace para clase, teclado y contraste
+════════════════════════════════════════════════════ */
+
+/* Nombres de los deslizadores: crecen y encogen con la escena (--u) y no se
+   parten. La regla «label» de estilo-juego.css les ponía 0,9rem fijos (venía de Espectros). */
+body .escena .mandos-lienzo .fila-slider label {
+    font: 600 calc(var(--u) * var(--l16)) var(--font-fun);
+    color: var(--title);
+    white-space: nowrap;
+}
+body .escena .mandos-lienzo .valor-slider { white-space: nowrap; }
+
+/* Reproducción: pausa, paso a paso y cámara lenta */
+.transporte { display: inline-flex; align-items: center; gap: 6px; flex: none; }
+.transporte .boton-paso { width: 40px; min-width: 40px; padding: 0; font-size: .85rem; }
+.transporte .boton-play { min-width: 104px; padding: 0 14px; gap: 6px; }
+.transporte .boton-play .ico-l { display: inline-block; min-width: 1em; text-align: center; font-size: .85em; }
+.transporte .boton-play.active { border-color: var(--change); color: var(--change); }
+.transporte .carril.ritmo { margin-left: 2px; }
+.transporte .carril.ritmo .carril-btn { justify-content: center; min-width: 40px; padding: 0 8px; font-size: 1.05rem; }
+
+/* Enlace para clase */
+.panel-enlace {
+    position: fixed; z-index: 60; top: 118px; right: 18px; width: min(690px, calc(100vw - 24px));
+    border-radius: 18px; padding: 14px 18px 16px; display: flex; flex-direction: column; gap: 10px;
+    border: 2px solid var(--accent) !important; background: var(--panel);
+}
+.panel-enlace[hidden] { display: none; }
+.panel-enlace .panel-cab { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.panel-enlace .panel-cab h2 { font: 700 1.05rem var(--font-fun) !important; margin: 0; padding: 0; color: var(--title); }
+.enlace-url {
+    width: 100%; height: 40px; padding: 0 12px; border-radius: 8px; border: 1.5px solid var(--line);
+    background: var(--hundido); color: var(--text); font: 500 .95rem system-ui, sans-serif;
+}
+.panel-enlace .nota { margin: 0; color: var(--muted); font-size: .95rem; }
+.panel-enlace .retos-botones { display: flex; justify-content: flex-end; }
+.panel-enlace .retos-botones .boton-suelto { flex: none; }
+
+/* Teclas, al final de la ayuda */
+.ayuda-teclado { margin-top: 12px; }
+.ayuda-teclado summary { cursor: pointer; font: 700 1.05rem var(--font-fun); color: var(--title); }
+.ayuda-teclado ul { margin: 8px 0 0; padding-left: 18px; }
+.ayuda-teclado li { margin: 3px 0; }
+.ayuda-teclado kbd { font: 600 .9rem var(--font-fun); padding: 0 6px; border: 1.5px solid var(--line); border-radius: 5px; background: var(--hundido); color: var(--title); }
+
+/* Foco visible también en el lienzo cuando se maneja con el teclado */
+.escena canvas:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; border-radius: 12px; }
+body.theme-contrast .escena canvas:focus-visible { outline-color: #ffff00; }
+
+/* Contraste mínimo 4,5 : 1 en los temas claros */
+body.theme-light:not(.theme-marca) { --accent: #035d8f; }
+body.theme-light .ejemplos .boton-ej small, body.theme-light .aviso-clasica { color: var(--text); }
+
+@media (max-width: 760px) {
+    .barra-sus .transporte { order: 3; }
+    .barra-sus .transporte .boton-suelto { order: 0; }
+    .barra-sus .transporte .carril.ritmo { order: 1; overflow: visible; }
+    .transporte .boton-play { min-width: 40px; width: 40px; padding: 0; }
+    .transporte .boton-play .txt-l { display: none; }
+    .transporte .carril.ritmo .carril-btn { min-width: 34px; padding: 0 6px; }
+    .panel-enlace { top: 64px; right: 12px; }
+}
+.transporte-hueco { display: contents; }
+/* Pantallas de portátil (761–1500 px): en la fila de contexto el enlace se queda en 🔗 para dejar sitio a la frase guía */
+@media (min-width: 761px) and (max-width: 1500px) {
+    .barra-sus #btn-enlace { width: 40px; min-width: 40px; padding: 0; }
+    .barra-sus #btn-enlace .solo-ancho { display: none; }
+}

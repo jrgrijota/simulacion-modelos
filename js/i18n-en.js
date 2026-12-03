@@ -227,5 +227,13 @@ window.I18N_EN = {
   'mod-nota': 'In the real experiment 1 α particle in 8000 came back; here more come back so that they can be seen in class. The nucleus is drawn huge: to scale it would be invisible. Thomson explained what was known up to 1909; this experiment called for a new model.',
 
   // Sello de la zona de simulación (js/sello.js)
-  'Más simulaciones en simulaciencia.es': 'More simulations at simulaciencia.es'
+  'Más simulaciones en simulaciencia.es': 'More simulations at simulaciencia.es',
+  // Transporte, enlace y teclado (v1.3)
+  "Enlace para clase": "Class link",
+  "Copia un enlace que abre la simulación tal como está ahora": "Copies a link that opens the simulation just as it is now",
+  "el modelo de Thomson": "the Thomson model",
+  "el modelo de Rutherford": "the Rutherford model",
+  "con una lámina de {el}": "with a foil of {el}",
+  "Flechas arriba y abajo en la escena: mover la mirilla (con Mayús, más deprisa)": "Up and down arrows on the scene: move the sight (with Shift, faster)",
+  "Intro: lanzar una α, con «Una a una»": "Enter: fire one α, with “One by one”",
 };
