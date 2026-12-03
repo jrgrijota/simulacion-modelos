@@ -60,14 +60,14 @@ function pintar(p, f, bb) {
 }
 // Forma: d (trazado SVG) con o = { f, fo, s, sw, so, op, bb, lj, lc, dash }
 // Los trazados SVG se convierten en Path2D una sola vez (antes, en cada fotograma)
-const TRAZADOS = new Map();
-function trazado(d) {
-    let p = TRAZADOS.get(d);
-    if (!p) { if (TRAZADOS.size > 2000) TRAZADOS.clear(); p = new Path2D(d); TRAZADOS.set(d, p); }
+const _TRAZADOS_SVG = new Map();
+function _trazadoSvg(d) {
+    let p = _TRAZADOS_SVG.get(d);
+    if (!p) { if (_TRAZADOS_SVG.size > 2000) _TRAZADOS_SVG.clear(); p = new Path2D(d); _TRAZADOS_SVG.set(d, p); }
     return p;
 }
 function forma(d, o) {
-    const ctx = cx2(), p = typeof d === 'string' ? trazado(d) : d;
+    const ctx = cx2(), p = typeof d === 'string' ? _trazadoSvg(d) : d;
     const a0 = ctx.globalAlpha, op = o.op == null ? 1 : o.op;
     if (o.f) { ctx.globalAlpha = a0 * op * (o.fo == null ? 1 : o.fo); pintar(p, o.f, o.bb); }
     if (o.s) {
@@ -81,7 +81,7 @@ function forma(d, o) {
     ctx.globalAlpha = a0;
 }
 const linea = (d, col, sw, op, lc) => forma(d, { s: col, sw, op, lc });
-function recortar(d, fn) { const ctx = cx2(); ctx.save(); ctx.clip(typeof d === "string" ? trazado(d) : d); fn(); ctx.restore(); }
+function recortar(d, fn) { const ctx = cx2(); ctx.save(); ctx.clip(typeof d === "string" ? _trazadoSvg(d) : d); fn(); ctx.restore(); }
 
 // Círculos con contorno «solo por fuera» (pelo, barba, nubes)
 function nube(cs, fill, sw = 2.4) {
