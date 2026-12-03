@@ -137,6 +137,7 @@ window.I18N_GL = {
   '▶ Lanzar': '▶ Lanzar',
   '▶ Lanzar α': '▶ Lanzar α',
   'Energía': 'Enerxía',
+  'Rapidez': 'Rapidez',
   'de las α': 'das α',
   'Altura del disparo': 'Altura do disparo',
   'Altura': 'Altura',

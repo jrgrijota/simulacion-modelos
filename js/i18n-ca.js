@@ -137,6 +137,7 @@ window.I18N_CA = {
   '▶ Lanzar': '▶ Llança',
   '▶ Lanzar α': '▶ Llança α',
   'Energía': 'Energia',
+  'Rapidez': 'Rapidesa',
   'de las α': 'de les α',
   'Altura del disparo': 'Altura del tret',
   'Altura': 'Altura',

@@ -137,6 +137,7 @@ window.I18N_EN = {
   '▶ Lanzar': '▶ Fire',
   '▶ Lanzar α': '▶ Fire α',
   'Energía': 'Energy',
+  'Rapidez': 'Speed',
   'de las α': 'of the α',
   'Altura del disparo': 'Height of the shot',
   'Altura': 'Height',

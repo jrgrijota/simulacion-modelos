@@ -138,6 +138,7 @@ window.I18N_EU = {
   '▶ Lanzar': '▶ Jaurti',
   '▶ Lanzar α': '▶ Jaurti α',
   'Energía': 'Energia',
+  'Rapidez': 'Lastertasuna',
   'de las α': '(α)',
   'Altura del disparo': 'Jaurtiketaren altuera',
   'Altura': 'Altuera',
