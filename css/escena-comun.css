@@ -458,3 +458,8 @@ body.theme-light .ejemplos .boton-ej small, body.theme-light .aviso-clasica { co
     .panel-enlace { top: 64px; right: 12px; }
 }
 .transporte-hueco { display: contents; }
+/* Pantallas de portátil (761–1500 px): en la fila de contexto el enlace se queda en 🔗 para dejar sitio a la frase guía */
+@media (min-width: 761px) and (max-width: 1500px) {
+    .barra-sus #btn-enlace { width: 40px; min-width: 40px; padding: 0; }
+    .barra-sus #btn-enlace .solo-ancho { display: none; }
+}
