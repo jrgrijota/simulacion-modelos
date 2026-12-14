@@ -14,7 +14,7 @@
 (function () {
   var script = document.currentScript;
   var cfg = script ? script.dataset : {};
-  var LANGS = { en: 1, ca: 1, eu: 1, gl: 1, va: 1 };
+  var LANGS = { en: 1, ca: 1, eu: 1, gl: 1, va: 1, pt: 1 };
   var lang = window.i18n && LANGS[window.i18n.lang] ? window.i18n.lang : null;
   var url = 'https://simulaciencia.es/' + (lang ? lang + '/' : '');
   var derecho = (parseInt(cfg.margenDerecho, 10) || 12) + 'px';
