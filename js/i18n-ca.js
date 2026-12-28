@@ -1,6 +1,11 @@
 // Traduccions al català (s'usen amb ?lang=ca). Clau: text en castellà tal com
 // apareix a la interfície; valor: text en català. Vegeu js/i18n.js.
 window.I18N_CA = {
+  // Pestañas del móvil girado
+  "Experimento": "Experiment",
+  "Explicación": "Explicació",
+  "Gráfica": "Gràfica",
+  "Qué se ve": "Què es veu",
   // Título y cabecera
   'Simulación: Dispersión de Rutherford y Thomson': 'Simulació: Dispersió de Rutherford i Thomson',
   'Dispersión de partículas α': 'Dispersió de partícules α',

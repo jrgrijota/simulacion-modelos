@@ -1,6 +1,11 @@
 // Traducións ao galego (úsanse con ?lang=gl). Clave: texto en castelán tal como
 // aparece na interface; valor: texto en galego. Ver js/i18n.js.
 window.I18N_GL = {
+  // Pestañas del móvil girado
+  "Experimento": "Experimento",
+  "Explicación": "Explicación",
+  "Gráfica": "Gráfica",
+  "Qué se ve": "Que se ve",
   // Título y cabecera
   'Simulación: Dispersión de Rutherford y Thomson': 'Simulación: Dispersión de Rutherford e Thomson',
   'Dispersión de partículas α': 'Dispersión de partículas α',
