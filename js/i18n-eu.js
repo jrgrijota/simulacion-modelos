@@ -1,6 +1,11 @@
 // Euskarako itzulpenak (?lang=eu erabiltzean). Gakoa: gaztelaniazko testua
 // interfazean agertzen den bezala; balioa: euskarazko testua. Ikus js/i18n.js.
 window.I18N_EU = {
+  // Pestañas del móvil girado
+  "Experimento": "Esperimentua",
+  "Explicación": "Azalpena",
+  "Gráfica": "Grafikoa",
+  "Qué se ve": "Zer ikusten da",
   // Título y cabecera
   'Simulación: Dispersión de Rutherford y Thomson': 'Simulazioa: Rutherford eta Thomsonen sakabanaketa',
   'Dispersión de partículas α': 'α partikulen sakabanaketa',

@@ -1,6 +1,11 @@
 // Traducció de la interfície al valencià, norma de l’AVL (s’usa amb ?lang=va). Vegeu js/i18n.js.
 // Partix del català (i18n-ca.js) adaptat al valencià; per a afegir textos, editeu este fitxer directament.
 window.I18N_VA = {
+  // Pestañas del móvil girado
+  "Experimento": "Experiment",
+  "Explicación": "Explicació",
+  "Gráfica": "Gràfica",
+  "Qué se ve": "Què es veu",
   "Simulación: Dispersión de Rutherford y Thomson": "Simulació: Dispersió de Rutherford i Thomson",
   "Dispersión de partículas α": "Dispersió de partícules α",
   "Experimento de Rutherford y Geiger-Marsden": "Experiment de Rutherford i Geiger-Marsden",
@@ -82,7 +87,7 @@ window.I18N_VA = {
   "Titanio": "Titani",
   "Vanadio": "Vanadi",
   "Cromo": "Crom",
-  "Manganeso": "Manganès",
+  "Manganeso": "Manganés",
   "Hierro": "Ferro",
   "Cobalto": "Cobalt",
   "Níquel": "Níquel",
@@ -99,7 +104,7 @@ window.I18N_VA = {
   "Itrio": "Itri",
   "Circonio": "Zirconi",
   "Niobio": "Niobi",
-  "Molibdeno": "Molibdè",
+  "Molibdeno": "Molibdé",
   "Tecnecio": "Tecneci",
   "Rutenio": "Ruteni",
   "Rodio": "Rodi",
@@ -131,7 +136,7 @@ window.I18N_VA = {
   "Lutecio": "Luteci",
   "Hafnio": "Hafni",
   "Tántalo": "Tàntal",
-  "Wolframio": "Tungstè",
+  "Wolframio": "Tungsté",
   "Renio": "Reni",
   "Osmio": "Osmi",
   "Iridio": "Iridi",

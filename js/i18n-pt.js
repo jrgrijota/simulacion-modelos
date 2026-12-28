@@ -1,6 +1,11 @@
 // Tradução da interface para o português do Brasil (usa-se com ?lang=pt). Veja js/i18n.js.
 // Para acrescentar textos, edite este arquivo diretamente: a chave é o texto em espanhol.
 window.I18N_PT = {
+  // Pestañas del móvil girado
+  "Experimento": "Experimento",
+  "Explicación": "Explicação",
+  "Gráfica": "Gráfico",
+  "Qué se ve": "O que se vê",
   "Simulación: Dispersión de Rutherford y Thomson": "Simulação: Espalhamento de Rutherford e Thomson",
   "Dispersión de partículas α": "Espalhamento de partículas α",
   "Experimento de Rutherford y Geiger-Marsden": "Experimento de Rutherford e Geiger-Marsden",

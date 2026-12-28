@@ -1,6 +1,11 @@
 // Traducciones al inglés (se usan con ?lang=en). Clave: texto en español tal como
 // aparece en la interfaz; valor: texto en inglés británico. Ver js/i18n.js.
 window.I18N_EN = {
+  // Pestañas del móvil girado
+  "Experimento": "Experiment",
+  "Explicación": "Explanation",
+  "Gráfica": "Graph",
+  "Qué se ve": "What you see",
   // Título y cabecera
   'Simulación: Dispersión de Rutherford y Thomson': 'Simulation: Rutherford and Thomson Scattering',
   'Dispersión de partículas α': 'α-particle scattering',

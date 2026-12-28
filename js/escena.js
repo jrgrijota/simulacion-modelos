@@ -558,3 +558,12 @@ function iniciarEventos(cv) {
     iniciarEnlaceClase({ ruta: 'modelos', parametros: parametrosClase, nota: notaClase });
     ayudaTeclado('panel-ayuda', [i18n.t('Flechas arriba y abajo en la escena: mover la mirilla (con Mayús, más deprisa)'), i18n.t('Intro: lanzar una α, con «Una a una»')]);
 }
+
+// ── Móvil girado (escena-comun v1.6) ─────────────────────────────
+// Lo principal, entero y grande; lo demás, en pestañas (rectángulos en unidades del lienzo de escritorio)
+window.LETRA_APAISADO = true;
+window.VISTAS_APAISADO = [
+    { nombre: 'Experimento', x: 0, y: 0, w: 890, h: 546 },
+    { nombre: 'Explicación', x: 890, y: 14, w: 440, h: 512 },
+    { nombre: 'Gráfica', x: 0, y: 0, w: 1330, h: 380, letra: false, entrar() { ampliar(true); }, salir() { ampliar(false); } },
+];

@@ -381,7 +381,9 @@ function leyendaModelo(x, y, thom, movil, aviso) {
     };
     if (thom) { item('thom', i18n.t('carga positiva repartida')); item('elec', i18n.t('electrón')); }
     else { item('prot', i18n.t('protón')); item('neut', i18n.t('neutrón')); item('elec', i18n.t('electrón')); }
-    T(x, y + (movil ? 19 : 20), aviso, { fs: fs - 0.5, c: THEME.avisoModelo, sys: true });
+    let fa = fs - 0.5; const wMax = movil ? 330 : 345;   // que no se salga del lienzo: si no cabe, se encoge lo justo
+    while (fa > 10.5 && anchoT(aviso, { fs: fa, sys: true }) > wMax) fa -= 0.5;
+    T(x, y + (movil ? 19 : 20), aviso, { fs: fa, c: THEME.avisoModelo, sys: true });
 }
 
 // ═════════ PANEL DE ESTADO ═════════
