@@ -1,4 +1,5 @@
 'use strict';
+window.LETRA_REAL = true;   // letra mínima en píxeles de pantalla (escena-comun v1.5)
 // ── Simulación ya preparada desde la dirección ──────────────────
 // Las fichas de actividades del alumnado (simulaciencia.es/fichas/) enlazan a la
 // simulación con los ajustes de cada actividad, p. ej. ?modo=materiales&material=hierro.
